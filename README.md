@@ -44,7 +44,7 @@
 | [WildChat-4.8M](https://huggingface.co/datasets/allenai/WildChat-4.8M) | ODC-BY |
 | [DevGPT](https://github.com/NAIST-SE/DevGPT) | CC BY 4.0 |
 
-تحمل كل محادثة اسم مصدرها ورخصتها. نحاول إخفاء كلمات المرور والمفاتيح آلياً، وقد يفوتنا بعضها: [أبلغنا](https://github.com/atr7a/ai-chats-archive/issues) لنحذفها. التفاصيل في [DATA-LICENSES.md](DATA-LICENSES.md).
+تحمل كل محادثة اسم مصدرها ورخصتها. نحاول إخفاء كلمات المرور والمفاتيح آلياً، وقد يفوتنا بعضها: [أبلغنا](https://github.com/atr7a/codex-log/issues) لنحذفها. التفاصيل في [DATA-LICENSES.md](DATA-LICENSES.md).
 
 ## التشغيل محلياً
 
