@@ -19,7 +19,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const prefix = Astro.url.pathname.slice(base.length).match(/^(ar|en)\//)?.[0] ?? "";
 const nav = [["home", "", "Home", house], ["projects", "projects/", "Projects", layers], ["search", "search/", "Explore", search], ["live", "live/", "Live library", library], ["collection", "collection/", "Collection", heart]];
 // One canonical host, so the GitHub Pages mirror does not compete with the main site.
-const origin = (import.meta.env.PUBLIC_ORIGIN || Astro.site!.origin).replace(/\/$/, "");
+const origin = (import.meta.env.PUBLIC_ORIGIN || "https://codexlog.cv").replace(/\/$/, "");
 const path = "/" + Astro.url.pathname.slice(base.length);
 const bare = path.replace(/^\/(ar|en)\//, "/");
 ---
@@ -45,7 +45,7 @@ const bare = path.replace(/^\/(ar|en)\//, "/");
     <link rel="icon" href={base + "favicon.svg"} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={base + "icon-192.png"} />
     <link rel="manifest" href={base + "app.webmanifest"} />
-    <script type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "Codex log", url: origin + "/", potentialAction: { "@type": "SearchAction", target: origin + "/search/?q={query}", "query-input": "required name=query" } })} />
+    <script type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "Codex log", alternateName: ["CodexLog", "codexlog", "codexlog.cv"], url: origin + "/", publisher: { "@type": "Organization", name: "Codex log", url: origin + "/", logo: origin + "/icon-512.png", sameAs: ["https://github.com/atr7a/ai-chats-archive"] }, potentialAction: { "@type": "SearchAction", target: origin + "/search/?q={query}", "query-input": "required name=query" } })} />
     <script is:inline define:vars={{ locale, prefixed: prefix !== "" }}>
       try {
         const root = document.documentElement;

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import fs from "node:fs";
 import { FAMILIES } from "../lib/families.mjs";
 
 export function getStaticPaths() {
@@ -13,8 +14,12 @@ export function getStaticPaths() {
 
 const { locale, view, model, name } = Astro.props;
 const ar = locale === "ar";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+// Real text and links in the HTML before any script runs; the app replaces it on load.
+let picks: any[] = [];
+if (view === "home") try { picks = JSON.parse(fs.readFileSync(".cache/seo.json", "utf8")).filter((r: any) => r.language === (ar ? "ar" : "en")).slice(0, 12); } catch { /* no data */ }
 const titles: Record<string, [string, string]> = {
-  home: ["Codex log — أرشيف محادثات الذكاء الاصطناعي الحقيقية", "Codex log — Archive of real AI conversations"],
+  home: ["Codex log (codexlog) — أرشيف محادثات الذكاء الاصطناعي الحقيقية", "Codex log (codexlog) — Archive of real AI conversations"],
   projects: ["المشاريع المبنية بالذكاء الاصطناعي — Codex log", "Projects built with AI — Codex log"],
   search: ["ابحث في محادثات الذكاء الاصطناعي — Codex log", "Search AI conversations — Codex log"],
   collection: ["مجموعتي — Codex log", "My collection — Codex log"],
@@ -24,10 +29,18 @@ const titles: Record<string, [string, string]> = {
 const title = titles[view][ar ? 0 : 1];
 const description = view === "model"
   ? (ar ? `اقرأ محادثات عامة حقيقية مع ${name}: الأوامر والردود والأكواد والملفات، مع ذكر المصدر والرخصة.` : `Read real public conversations with ${name}: prompts, answers, code and files, with source and license.`)
-  : (ar ? "أرشيف مفتوح وغير ربحي لمحادثات حقيقية مع ChatGPT وClaude وGemini وDeepSeek وغيرها، بالأكواد والملفات والمصادر." : "An open, non-commercial archive of real conversations with ChatGPT, Claude, Gemini, DeepSeek and more, with code, files and sources.");
+  : (ar ? "Codex log: أرشيف مفتوح وغير ربحي لمحادثات حقيقية مع ChatGPT وClaude وGemini وDeepSeek وغيرها، بالأكواد والملفات والمصادر." : "Codex log: an open, non-commercial archive of real conversations with ChatGPT, Claude, Gemini, DeepSeek and more, with code, files and sources.");
 ---
 <BaseLayout title={title} description={description} locale={locale} active={view} chrome={view !== "model"}>
-  <div id="app" data-view={view} data-model={model}><div class="skeleton"><i></i><i></i><i></i></div></div>
+  <div id="app" data-view={view} data-model={model}>{view === "home" ? (
+    <section class="hero">
+      <img class="hero-mark" src={base + "favicon.svg"} alt="Codex log" width="88" height="88" />
+      <h1>Codex log</h1>
+      <p>{description}</p>
+      <nav>{FAMILIES.filter((m: string) => m !== "other").map((m: string) => <a class="chip" href={`${base}${ar ? "" : "en/"}m/${m}/`}>{m}</a>)}</nav>
+      <ul>{picks.map(r => <li dir="auto"><a href={`${base}c/${r.id.replace(/[^\w-]/g, "-")}/`}>{r.title}</a></li>)}</ul>
+    </section>
+  ) : <div class="skeleton"><i></i><i></i><i></i></div>}</div>
   <dialog id="reader" class="reader"></dialog>
 </BaseLayout>
 <script>
