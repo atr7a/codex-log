@@ -24,3 +24,9 @@ const best = collector(2);
 for (const q of [1, 5, 3, 9, 2]) best.add({ model: "claude", quality_score: q });
 assert.deepEqual(best.records().map(r => r.quality_score), [9, 5]);
 console.log("Archive transform checks passed.");
+
+const { jsonLines } = await import("./import-sources.mjs");
+const lines = [];
+for await (const l of jsonLines([Buffer.from('{"a":"x\u2028y"}\n{"a"'), Buffer.from(':2}')])) lines.push(JSON.parse(l).a);
+if (lines.length !== 2 || lines[0] !== "x\u2028y" || lines[1] !== 2) throw new Error("jsonLines must keep U+2028 inside a record");
+console.log("JSON lines checks passed.");

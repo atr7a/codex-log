@@ -14,7 +14,7 @@ const archiveRoot = path.join(webRoot, "public", "archive");
 const assetsRoot = path.join(archiveRoot, "assets");
 const repository = process.env.ARCHIVE_REPOSITORY || "atr7a/ai-chats-archive";
 const base = process.env.VERCEL === "1" ? "/" : "/ai-chats-archive/";
-const PER_MODEL = Number(process.env.ARCHIVE_PER_MODEL || 3000);
+const PER_MODEL = Number(process.env.ARCHIVE_PER_MODEL || 2000);
 const SHARD = 200;
 const sha256 = data => createHash("sha256").update(data).digest("hex");
 // The home shelf changes every week: same quality pool, different order.
@@ -131,3 +131,4 @@ async function main() {
 }
 
 await main();
+process.exit(0); // never let a leftover socket stall the deployment

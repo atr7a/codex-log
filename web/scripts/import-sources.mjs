@@ -1,5 +1,4 @@
 // Turns public datasets into archive records. Pure functions plus two streaming importers.
-import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import { createGunzip } from "node:zlib";
 import { familyOf } from "../src/lib/families.mjs";
@@ -79,16 +78,33 @@ export function collector(limit) {
   };
 }
 
+/** JSON Lines split on "\n" only: node:readline also splits on U+2028, which JSON strings may contain raw. */
+export async function* jsonLines(stream) {
+  const decoder = new TextDecoder();
+  let rest = "";
+  for await (const chunk of stream) {
+    const parts = (rest + decoder.decode(chunk, { stream: true })).split("\n");
+    rest = parts.pop();
+    for (const line of parts) if (line.trim()) yield line;
+  }
+  rest += decoder.decode();
+  if (rest.trim()) yield rest;
+}
+
 export async function importTca(url, add) {
-  const response = await fetch(url);
+  const abort = new AbortController();
+  const response = await fetch(url, { signal: AbortSignal.any([abort.signal, AbortSignal.timeout(8 * 60_000)]) });
   if (!response.ok) throw new Error(`TCA-004 HTTP ${response.status}`);
-  const lines = createInterface({ input: Readable.fromWeb(response.body).pipe(createGunzip()), crlfDelay: Infinity });
-  let n = 0;
-  for await (const line of lines) {
-    if (!line) continue;
-    add(fromTca(JSON.parse(line)));
+  let n = 0, bad = 0;
+  try {
+  for await (const line of jsonLines(Readable.fromWeb(response.body).pipe(createGunzip()))) {
+    let row;
+    try { row = JSON.parse(line); } catch { bad++; continue; }
+    add(fromTca(row));
     n++;
   }
+  } finally { abort.abort(); } // a half-read download would keep the build alive
+  if (bad) console.warn("TCA_BAD_LINES", bad);
   return n;
 }
 

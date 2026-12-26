@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "prepare:archive": "node scripts/prepare-archive.mjs",
+    "prepare:archive": "node --max-old-space-size=6144 scripts/prepare-archive.mjs",
     "build": "npm run prepare:archive && astro build",
     "preview": "astro preview",
     "check": "astro check"
