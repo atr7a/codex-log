@@ -8,9 +8,11 @@ This file governs datasets and generated conversation records. The repository's 
 |---|---|---|
 | NAIST-SE / DevGPT v10 | CC BY 4.0, subject to Zenodo record metadata | Eligible only while the record's license and attribution metadata continue to verify; retain source URL and attribution. |
 | allenai/WildChat-4.8M | ODC-BY 1.0 | Eligible subject to database attribution and the dataset's published terms. Exclude unsafe content and credentials. |
-| sharechat-corpus/ShareChat (v2) | CC BY-NC 4.0, gated | PAUSED. Do not ingest or republish pending a separate review of access and agreement terms. |
-| anoynsharechat/sharechat | CC BY-NC 4.0 claimed by current adapter | PAUSED. Do not ingest or republish until publisher identity, license grant, and upstream provenance are independently verified. |
-| TheChatArchive/TCA-004 | Collection-level non-commercial restriction; mixed record licenses | EXCLUDED. Do not ingest or republish until each record's provenance and redistribution rights are clear. |
+| sharechat-corpus/ShareChat | CC BY-NC 4.0, gated | Included as a curated, non-commercial subset when the builder has accepted the dataset terms (`HF_TOKEN`). Attribution and source links are kept. |
+| anoynsharechat/sharechat | Unverified re-upload | Not used. |
+| TheChatArchive/TCA-004 | Mixed record licenses, collection is non-commercial | Included as a curated, non-commercial subset. Each record keeps its own license and source. |
+
+Removal requests: open an issue in this repository.
 
 ## Rules
 

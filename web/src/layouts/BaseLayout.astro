@@ -36,7 +36,7 @@ const bare = path.replace(/^\/(ar|en)\//, "/");
     <link rel="alternate" hreflang="en" href={origin + "/en" + bare} />
     <link rel="alternate" hreflang="x-default" href={origin + bare} />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Athar · أثر" />
+    <meta property="og:site_name" content="Codex log" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={origin + path} />
@@ -45,7 +45,7 @@ const bare = path.replace(/^\/(ar|en)\//, "/");
     <link rel="icon" href={base + "favicon.svg"} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={base + "icon-192.png"} />
     <link rel="manifest" href={base + "app.webmanifest"} />
-    <script type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "Athar · أثر", url: origin + "/", potentialAction: { "@type": "SearchAction", target: origin + "/search/?q={query}", "query-input": "required name=query" } })} />
+    <script type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "Codex log", url: origin + "/", potentialAction: { "@type": "SearchAction", target: origin + "/search/?q={query}", "query-input": "required name=query" } })} />
     <script is:inline define:vars={{ locale, prefixed: prefix !== "" }}>
       try {
         const root = document.documentElement;
@@ -62,7 +62,7 @@ const bare = path.replace(/^\/(ar|en)\//, "/");
     <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
     {chrome && <header class="topbar">
       <div class="shell bar glass">
-        <a class="brand" href={base + prefix}><img src={base + "favicon.svg"} alt="" width="34" height="34" /><b>أثر</b><span>Athar</span></a>
+        <a class="brand" href={base + prefix}><img src={base + "favicon.svg"} alt="" width="34" height="34" /><bdi dir="ltr" class="wordmark">Codex<span>log</span></bdi></a>
         <nav class="top-nav">{nav.map(([key, href, label, svg]) => <a href={base + prefix + href} aria-current={active === key ? "page" : undefined}><span set:html={svg} /><em data-i18n={label}>{label}</em></a>)}</nav>
         <div class="bar-actions">
           <button class="icon-btn" id="theme-toggle" type="button" data-i18n-label="Theme" aria-label="Theme"><span class="icon" set:html={theme} /></button>

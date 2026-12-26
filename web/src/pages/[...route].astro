@@ -14,12 +14,12 @@ export function getStaticPaths() {
 const { locale, view, model, name } = Astro.props;
 const ar = locale === "ar";
 const titles: Record<string, [string, string]> = {
-  home: ["أثر — أرشيف محادثات الذكاء الاصطناعي الحقيقية", "Athar — Archive of real AI conversations"],
-  projects: ["المشاريع المبنية بالذكاء الاصطناعي — أثر", "Projects built with AI — Athar"],
-  search: ["ابحث في محادثات الذكاء الاصطناعي — أثر", "Search AI conversations — Athar"],
-  collection: ["مجموعتي — أثر", "My collection — Athar"],
-  live: ["المكتبة الحية: ملايين المحادثات — أثر", "Live library: millions of chats — Athar"],
-  model: [`محادثات ${name} حقيقية — أثر`, `Real ${name} conversations — Athar`]
+  home: ["Codex log — أرشيف محادثات الذكاء الاصطناعي الحقيقية", "Codex log — Archive of real AI conversations"],
+  projects: ["المشاريع المبنية بالذكاء الاصطناعي — Codex log", "Projects built with AI — Codex log"],
+  search: ["ابحث في محادثات الذكاء الاصطناعي — Codex log", "Search AI conversations — Codex log"],
+  collection: ["مجموعتي — Codex log", "My collection — Codex log"],
+  live: ["المكتبة الحية: ملايين المحادثات — Codex log", "Live library: millions of chats — Codex log"],
+  model: [`محادثات ${name} حقيقية — Codex log`, `Real ${name} conversations — Codex log`]
 };
 const title = titles[view][ar ? 0 : 1];
 const description = view === "model"

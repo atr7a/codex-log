@@ -103,6 +103,7 @@ async function home(root: HTMLElement, manifest: ArchiveManifest, open: Open) {
     if (rows.length) open(rows[Math.floor(Math.random() * rows.length)], rows);
   }, "btn pill");
   const hero = h("section", { class: "hero" },
+    h("img", { class: "hero-mark", src: `${base}favicon.svg`, alt: "Codex log", width: "88", height: "88" }),
     h("h1", {}, t("Real conversations with every AI")),
     h("p", {}, t("Read the prompts, follow the fixes, take the files.")),
     h("form", { class: "searchbar glass", action: route("search/") }, icon("search"), input, h("button", { class: "btn primary" }, t("Search"))),
