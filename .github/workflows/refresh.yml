@@ -1,0 +1,24 @@
+name: Weekly archive refresh
+# A dated commit makes Vercel rebuild: the build pulls the publishers' latest files again
+# and rotates the conversations shown on the home page. No secrets, no extra services.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp and push
+        env:
+          OWNER: ${{ github.repository_owner }}
+          OWNER_ID: ${{ github.repository_owner_id }}
+        run: |
+          date -u +%F > web/last-refresh.txt
+          git config user.name "$OWNER"
+          git config user.email "${OWNER_ID}+${OWNER}@users.noreply.github.com"
+          git add web/last-refresh.txt
+          git diff --cached --quiet || { git commit -m "data: weekly refresh"; git push; }

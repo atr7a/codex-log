@@ -4,79 +4,109 @@ import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/ibm-plex-sans-arabic/600.css";
 import "@fontsource/ibm-plex-sans-arabic/700.css";
 import "../styles/tokens.css";
+import "../styles/skins.css";
 import house from "lucide-static/icons/house.svg?raw";
 import layers from "lucide-static/icons/layers.svg?raw";
 import search from "lucide-static/icons/search.svg?raw";
 import heart from "lucide-static/icons/heart.svg?raw";
-import sun from "lucide-static/icons/sun-moon.svg?raw";
+import library from "lucide-static/icons/library-big.svg?raw";
+import theme from "lucide-static/icons/sun-moon.svg?raw";
 import settings from "lucide-static/icons/settings.svg?raw";
-import box from "lucide-static/icons/box.svg?raw";
+import { LANGS } from "../lib/i18n";
 
-const { title = "Open Archive", description = "Real public AI conversations: prompts, fixes and files.", locale = "en", active = "home" } = Astro.props;
-const ar = locale === "ar";
-const t = (a: string, e: string) => (ar ? a : e);
-const base = import.meta.env.BASE_URL;
-const keys = ["home", "projects", "search", "collection"];
-const labels = ar ? ["الرئيسية", "المشاريع", "استكشف", "مجموعتي"] : ["Home", "Projects", "Explore", "Collection"];
-const paths = [`${base}${locale}/`, `${base}${locale}/projects/`, `${base}${locale}/search/`, `${base}${locale}/collection/`];
-const navIcons = [house, layers, search, heart];
-// One canonical host, so the GitHub Pages mirror does not compete with Vercel.
-const origin = "https://ai-chats-archive.vercel.app";
-const path = "/" + Astro.url.pathname.replace(base, "").replace(/^\//, "");
-const localized = /^\/(ar|en)\//.test(path);
-const alternate = (lang: string) => origin + path.replace(/^\/(ar|en)\//, `/${lang}/`);
+const { title, description, locale = "ar", active = "home", chrome = true } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const prefix = Astro.url.pathname.slice(base.length).match(/^(ar|en)\//)?.[0] ?? "";
+const nav = [["home", "", "Home", house], ["projects", "projects/", "Projects", layers], ["search", "search/", "Explore", search], ["live", "live/", "Live library", library], ["collection", "collection/", "Collection", heart]];
+// One canonical host, so the GitHub Pages mirror does not compete with the main site.
+const origin = (import.meta.env.PUBLIC_ORIGIN || Astro.site!.origin).replace(/\/$/, "");
+const path = "/" + Astro.url.pathname.slice(base.length);
+const bare = path.replace(/^\/(ar|en)\//, "/");
 ---
-<html lang={locale} dir={ar ? "rtl" : "ltr"} data-theme="dark">
+<html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} data-theme="dark">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content" />
+    <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="color-scheme" content="dark light" />
-    <title>{title}</title>
+    <meta name="theme-color" content="#07080f" />
     <link rel="canonical" href={origin + path} />
-    {localized && <link rel="alternate" hreflang="ar" href={alternate("ar")} />}
-    {localized && <link rel="alternate" hreflang="en" href={alternate("en")} />}
-    <script is:inline>
+    <link rel="alternate" hreflang="ar" href={origin + "/ar" + bare} />
+    <link rel="alternate" hreflang="en" href={origin + "/en" + bare} />
+    <link rel="alternate" hreflang="x-default" href={origin + bare} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Athar · أثر" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={origin + path} />
+    <meta property="og:image" content={origin + "/og.png"} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href={base + "favicon.svg"} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={base + "icon-192.png"} />
+    <link rel="manifest" href={base + "app.webmanifest"} />
+    <script type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "Athar · أثر", url: origin + "/", potentialAction: { "@type": "SearchAction", target: origin + "/search/?q={query}", "query-input": "required name=query" } })} />
+    <script is:inline define:vars={{ locale, prefixed: prefix !== "" }}>
       try {
-        const theme = localStorage.getItem("oa-theme"), size = localStorage.getItem("oa-size");
-        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
-        if (size) document.documentElement.style.setProperty("--read", size + "px");
+        const root = document.documentElement;
+        const theme = localStorage.getItem("oa-theme"), size = localStorage.getItem("oa-size"), saved = JSON.parse(localStorage.getItem("oa-lang") || "null");
+        if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+        else if (matchMedia("(prefers-color-scheme: light)").matches) root.dataset.theme = "light";
+        if (size) root.style.setProperty("--read", size + "px");
+        const lang = saved || locale;
+        root.lang = lang; root.dir = lang === "ar" ? "rtl" : "ltr";
       } catch {}
     </script>
   </head>
-  <body>
+  <body class={chrome ? "" : "bare"}>
     <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-    <header class="topbar">
+    {chrome && <header class="topbar">
       <div class="shell bar glass">
-        <a class="brand" href={paths[0]}><span class="mark" set:html={box} />Open Archive</a>
-        <nav class="top-nav">{paths.map((href, i) => <a href={href} aria-current={active === keys[i] ? "page" : undefined}><span set:html={navIcons[i]} />{labels[i]}</a>)}</nav>
+        <a class="brand" href={base + prefix}><img src={base + "favicon.svg"} alt="" width="34" height="34" /><b>أثر</b><span>Athar</span></a>
+        <nav class="top-nav">{nav.map(([key, href, label, svg]) => <a href={base + prefix + href} aria-current={active === key ? "page" : undefined}><span set:html={svg} /><em data-i18n={label}>{label}</em></a>)}</nav>
         <div class="bar-actions">
-          <a class="lang" href={ar ? `${base}en/` : `${base}ar/`}>{ar ? "EN" : "عربي"}</a>
-          <button class="icon-btn" id="theme-toggle" type="button" aria-label={t("المظهر", "Theme")} title={t("المظهر", "Theme")}><span class="icon" set:html={sun} /></button>
-          <button class="icon-btn" id="settings-open" type="button" aria-label={t("الإعدادات", "Settings")} title={t("الإعدادات", "Settings")}><span class="icon" set:html={settings} /></button>
+          <button class="icon-btn" id="theme-toggle" type="button" data-i18n-label="Theme" aria-label="Theme"><span class="icon" set:html={theme} /></button>
+          <button class="icon-btn" id="settings-open" type="button" data-i18n-label="Settings" aria-label="Settings"><span class="icon" set:html={settings} /></button>
         </div>
       </div>
-    </header>
-    <main class="shell page"><slot /></main>
-    <footer class="shell footer">{t("مشروع مفتوح المصدر وغير ربحي. كل محادثة تحمل مصدرها ورخصتها.", "Open source and non-commercial. Every conversation carries its source and license.")}</footer>
-    <nav class="bottom-nav glass" aria-label={t("التنقل الرئيسي", "Primary navigation")}>
-      {paths.map((href, i) => <a href={href} aria-current={active === keys[i] ? "page" : undefined}><span set:html={navIcons[i]} /><span>{labels[i]}</span></a>)}
-    </nav>
+    </header>}
+    {!chrome && <button id="theme-toggle" type="button" hidden></button>}
+    {!chrome && <button id="settings-open" type="button" hidden></button>}
+    <main class={chrome ? "shell page" : "full"}><slot /></main>
+    {chrome && <footer class="shell footer">
+      <p data-i18n="Open source and non-commercial. Every conversation carries its source and license.">Open source and non-commercial. Every conversation carries its source and license.</p>
+    </footer>}
+    {chrome && <nav class="bottom-nav glass">{nav.map(([key, href, label, svg]) => <a href={base + prefix + href} aria-current={active === key ? "page" : undefined}><span set:html={svg} /><em data-i18n={label}>{label}</em></a>)}</nav>}
     <dialog class="sheet" id="settings">
-      <header class="sheet-head"><strong>{t("الإعدادات", "Settings")}</strong><form method="dialog"><button class="btn small">{t("إغلاق", "Close")}</button></form></header>
-      <label class="setting">{t("حجم خط القراءة", "Reading size")}<input type="range" id="font-size" min="14" max="21" step="1" value="16" /></label>
-      <p>{t("المصادر الحالية: DevGPT (CC BY 4.0) وWildChat (ODC-BY). المحادثات منشورة كما وردت، والكود لم يُختبر.", "Current sources: DevGPT (CC BY 4.0) and WildChat (ODC-BY). Conversations are shown as published; code is untested.")}</p>
-      <p><a class="link" href="https://github.com/atr7a/ai-chats-archive/issues" rel="noopener">{t("طلب إزالة أو إبلاغ (علني على GitHub، لا تكتب بيانات حساسة)", "Removal request or report (public on GitHub; do not post sensitive data)")}</a></p>
-      <p><a class="link" href="https://github.com/atr7a/ai-chats-archive" rel="noopener">{t("الكود المصدري", "Source code")}</a></p>
+      <header class="sheet-head"><strong data-i18n="Settings">Settings</strong><form method="dialog"><button class="btn small" data-i18n="Close">Close</button></form></header>
+      <label class="setting"><span data-i18n="Site language">Site language</span><select id="ui-lang">{LANGS.map(([code, name]) => <option value={code}>{name}</option>)}</select></label>
+      <label class="setting"><span data-i18n="Translate chats to">Translate chats to</span><select id="translate-lang">{LANGS.map(([code, name]) => <option value={code}>{name}</option>)}</select></label>
+      <label class="setting"><span data-i18n="Reading size">Reading size</span><input type="range" id="font-size" min="14" max="21" step="1" value="16" /></label>
+      <h3 data-i18n="Sources and licenses">Sources and licenses</h3>
+      <ul class="sources" dir="ltr">
+        <li><a href="https://huggingface.co/datasets/NAIST-SE/DevGPT">DevGPT</a> · CC-BY-4.0</li>
+        <li><a href="https://huggingface.co/datasets/allenai/WildChat-4.8M">WildChat 4.8M</a> · ODC-BY</li>
+        <li><a href="https://huggingface.co/datasets/TheChatArchive/TCA-004">TCA-004</a> · per record, non-commercial (includes LMArena, ShareChat, OASST and others)</li>
+      </ul>
+      <p><a class="link" href="https://github.com/atr7a/ai-chats-archive/issues" rel="noopener" data-i18n="Removal request or report (public; no sensitive data)">Removal request or report (public; no sensitive data)</a></p>
+      <p><a class="link" href="https://github.com/atr7a/ai-chats-archive" rel="noopener" data-i18n="Source code">Source code</a></p>
     </dialog>
-    <script is:inline>
+    <script is:inline define:vars={{ locale }}>
       const root = document.documentElement;
-      const remember = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-      document.getElementById("theme-toggle").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; remember("oa-theme", root.dataset.theme); };
+      const get = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+      const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+      document.getElementById("theme-toggle").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; set("oa-theme", root.dataset.theme); };
       const sheet = document.getElementById("settings"), size = document.getElementById("font-size");
+      const ui = document.getElementById("ui-lang"), tr = document.getElementById("translate-lang");
+      ui.value = root.lang; tr.value = get("oa-translate") || (root.lang === "en" ? "ar" : root.lang);
       try { size.value = localStorage.getItem("oa-size") || "16"; } catch {}
       document.getElementById("settings-open").onclick = () => sheet.showModal();
-      size.oninput = () => { root.style.setProperty("--read", size.value + "px"); remember("oa-size", size.value); };
+      size.oninput = () => { root.style.setProperty("--read", size.value + "px"); set("oa-size", size.value); };
+      tr.onchange = () => set("oa-translate", JSON.stringify(tr.value));
+      ui.onchange = () => {
+        set("oa-lang", JSON.stringify(ui.value));
+        location.href = location.pathname.replace(/\/(ar|en)\//, "/") + location.search;
+      };
     </script>
   </body>
 </html>

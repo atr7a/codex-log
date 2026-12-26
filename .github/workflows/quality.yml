@@ -19,6 +19,8 @@ jobs:
           node-version: "24"
       - name: Build Astro TypeScript application
         working-directory: web
+        env:
+          ARCHIVE_SKIP_HF: "1"
         run: |
           npm install --no-audit --no-fund
           npm run check

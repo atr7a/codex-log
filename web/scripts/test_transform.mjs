@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { Readable } from "node:stream";
 import { redact, detectLanguage, describe } from "./archive-transform.mjs";
+import { csvRows, fromTca, collector } from "./import-sources.mjs";
+import { familyOf } from "../src/lib/families.mjs";
 const fake = ["hun", "ter2pass"].join("");
 assert.ok(!redact(`postgres://admin:${fake}@db.local/x`).includes(fake));
 assert.ok(!redact(`password = "${fake}"`).includes(fake));
@@ -9,4 +12,15 @@ assert.equal(redact("getKey(x)"), "getKey(x)");
 assert.equal(detectLanguage("كيف أبني موقعا بسيطا للمتجر"), "ar");
 assert.equal(detectLanguage("how do I build a website for the shop"), "en");
 assert.equal(describe("You are a bot.\n# Task\nAdd dark mode to the list\n", "x").title, "Add dark mode to the list");
+for (const [label, family] of [["gpt-4o-2024", "chatgpt"], ["o1-preview", "chatgpt"], ["claude-3-5-sonnet", "claude"], ["gemini-2.0", "gemini"], ["deepseek-r1", "deepseek"], ["llama-3", "llama"], ["something", "other"]])
+  assert.equal(familyOf(label), family, label);
+const rows = [];
+for await (const row of csvRows(Readable.from([Buffer.from('a,b\n1,"x ""y""\nz"\n'), Buffer.from("2,w\n")]))) rows.push(row);
+assert.deepEqual(rows, [{ a: "1", b: 'x "y"\nz' }, { a: "2", b: "w" }]);
+const record = fromTca({ conversation_id: "1", messages: [{ role: "user", content: "Write a python script please" }, { role: "assistant", content: "Sure.\n```python\n" + "print(1)\n".repeat(30) + "```" }], sources: [{ model: "claude-3", dataset: "d", license: "MIT" }] });
+assert.equal(record.model, "claude");
+assert.equal(record.artifacts.length, 1);
+const best = collector(2);
+for (const q of [1, 5, 3, 9, 2]) best.add({ model: "claude", quality_score: q });
+assert.deepEqual(best.records().map(r => r.quality_score), [9, 5]);
 console.log("Archive transform checks passed.");

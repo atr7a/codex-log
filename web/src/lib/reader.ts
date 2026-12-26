@@ -2,11 +2,14 @@ import { marked } from "marked";
 import DOMPurify from "dompurify";
 import katex from "katex";
 import "katex/dist/katex.min.css";
-import { loadConversation, type ArchiveConversation, type ArchiveManifest, type ArchiveMessage } from "./archive";
-import { h, icon, logo, button, modelOf, t, isArabic, store, toast, copyText, saveFile, FAVORITES, RECENT } from "./ui";
+import { loadConversation, type ArchiveConversation, type ArchiveMessage } from "./archive";
+import { h, icon, logo, button, modelOf, store, toast, copyText, saveFile, FAVORITES, RECENT } from "./ui";
+import { t, uiLang, LANGS } from "./i18n";
+import { translate } from "./translate";
 
 const PREVIEW_CSP = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">';
 const PAGE = 30;
+export const translateTarget = () => store.get<string>("oa-translate", uiLang() === "en" ? "ar" : uiLang());
 
 export function renderMarkdown(source: string): string {
   let html = marked.parse(source, { gfm: true, breaks: false }) as string;
@@ -14,15 +17,15 @@ export function renderMarkdown(source: string): string {
   html = html.split(/(<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>)/).map((part, i) => i % 2 ? part :
     part.replace(/\$\$([\s\S]+?)\$\$/g, (_m, tex: string) => katex.renderToString(tex, { displayMode: true, throwOnError: false }))
   ).join("");
-  return DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, FORBID_TAGS: ["style", "form", "input"] });
+  return DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, FORBID_TAGS: ["style", "form", "input", "img"] });
 }
 
 function preview(lang: string, code: string) {
-  const frame = h("iframe", { class: "preview-frame", sandbox: "allow-scripts", referrerpolicy: "no-referrer", title: t("معاينة", "Preview") });
+  const frame = h("iframe", { class: "preview-frame", sandbox: "allow-scripts", referrerpolicy: "no-referrer", title: t("Preview") });
   frame.setAttribute("sandbox", "allow-scripts");
   frame.srcdoc = PREVIEW_CSP + code;
   const box = h("dialog", { class: "sheet preview-sheet" });
-  box.append(h("header", { class: "sheet-head" }, h("strong", {}, t("معاينة معزولة", "Sandboxed preview") + ` · ${lang}`), button("x", t("إغلاق", "Close"), () => box.close())), frame);
+  box.append(h("header", { class: "sheet-head" }, h("strong", {}, `${t("Sandboxed preview")} · ${lang}`), button("x", t("Close"), () => box.close())), frame);
   box.addEventListener("close", () => box.remove());
   document.body.append(box);
   box.showModal();
@@ -34,183 +37,227 @@ function decorateCode(root: HTMLElement) {
     const pre = node.parentElement!;
     const code = node.textContent || "";
     const lang = [...node.classList].find(c => c.startsWith("language-"))?.slice(9) || "text";
-    const tools = h("div", { class: "code-tools" },
-      button("copy", t("نسخ", "Copy"), () => void copyText(code)),
-      button("download", t("تنزيل", "Download"), () => saveFile(`snippet.${lang.replace(/\W/g, "") || "txt"}`, code)),
-      /^(html|htm|svg)$/i.test(lang) && button("eye", t("معاينة", "Preview"), () => preview(lang, code)));
-    const block = h("div", { class: "codeblock", dir: "ltr" }, h("div", { class: "code-head" }, h("span", {}, lang), tools));
+    const block = h("div", { class: "codeblock", dir: "ltr" }, h("div", { class: "code-head" }, h("span", {}, lang),
+      h("div", { class: "code-tools" },
+        button("copy", t("Copy"), () => void copyText(code)),
+        button("download", t("Download"), () => saveFile(`snippet.${lang.replace(/\W/g, "") || "txt"}`, code)),
+        /^(html|htm|svg)$/i.test(lang) && button("eye", t("Preview"), () => preview(lang, code)))));
     pre.replaceWith(block);
     block.append(pre);
-    if (lang !== "text") {
-      highlighter ??= import("shiki");
-      void highlighter.then(async shiki => {
-        if (!(lang in shiki.bundledLanguages)) return;
-        const html = await shiki.codeToHtml(code, { lang, themes: { light: "github-light", dark: "github-dark" }, defaultColor: false });
-        const holder = h("div");
-        holder.innerHTML = DOMPurify.sanitize(html);
-        const painted = holder.querySelector("pre");
-        if (painted) pre.replaceWith(painted);
-      }).catch(() => {});
-    }
+    if (lang === "text") continue;
+    highlighter ??= import("shiki");
+    void highlighter.then(async shiki => {
+      if (!(lang in shiki.bundledLanguages)) return;
+      const holder = h("div");
+      holder.innerHTML = DOMPurify.sanitize(await shiki.codeToHtml(code, { lang, themes: { light: "github-light", dark: "github-dark" }, defaultColor: false }));
+      const painted = holder.querySelector("pre");
+      if (painted) pre.replaceWith(painted);
+    }).catch(() => {});
   }
 }
+
+function markdownBody(text: string) {
+  const body = h("div", { class: "md", dir: "auto" });
+  body.innerHTML = renderMarkdown(text);
+  for (const el of body.querySelectorAll("p,li,h1,h2,h3,h4,td,blockquote")) el.setAttribute("dir", "auto");
+  for (const a of body.querySelectorAll("a")) { a.target = "_blank"; a.rel = "noopener noreferrer nofollow"; }
+  decorateCode(body);
+  return body;
+}
+
+/** Reasoning kept by the source, either as its own field or as a leading <think> block. */
+function splitThinking(m: ArchiveMessage) {
+  const tagged = /^\s*<(think|thinking)>([\s\S]*?)<\/\1>/i.exec(m.content);
+  return tagged ? { thinking: tagged[2], text: m.content.slice(tagged[0].length) } : { thinking: m.thinking || "", text: m.content };
+}
+const linksOf = (m: ArchiveMessage, text: string) => [...new Set([...(m.links || []), ...(text.replace(/```[\s\S]*?```/g, "").match(/https?:\/\/[^\s"'`<>)\]}]+/g) || [])])].slice(0, 8);
+const hostname = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
 function markdownExport(c: ArchiveConversation) {
   return `# ${c.title}\n\n${c.source} · ${c.license}\n${c.source_url || ""}\n\n` + c.messages.map(m => `## ${m.role}\n\n${m.content}`).join("\n\n");
 }
+const shareUrlOf = (c: ArchiveConversation) => c.id.startsWith("live:")
+  ? `${location.origin}${location.pathname}?id=${encodeURIComponent(c.id)}`
+  : `${location.origin}${import.meta.env.BASE_URL.replace(/\/?$/, "/")}m/${c.model}/?id=${encodeURIComponent(c.id)}`;
 
-interface Context { manifest: ArchiveManifest; list: ArchiveConversation[]; onClose: () => void; onChange: (id: string) => void; }
+function openInApp(c: ArchiveConversation) {
+  const model = modelOf(c.model);
+  const first = c.messages.find(m => m.role === "user")?.content || c.title;
+  if (model.query && first.length < 1500) return void window.open(model.query + encodeURIComponent(first), "_blank", "noopener");
+  void navigator.clipboard.writeText(first).then(() => toast(t("First prompt copied. Paste it there.")), () => undefined);
+  window.open(model.app || c.source_url || "https://huggingface.co/", "_blank", "noopener");
+}
 
-export function createReader(dialog: HTMLDialogElement) {
-  let context: Context;
-  let token = 0;
-  dialog.addEventListener("close", () => context?.onClose());
-  dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
+export interface ReaderOptions { onClose?: () => void; onStep?: (step: number) => void; onMenu?: () => void }
 
-  function missing(message: string) {
-    dialog.replaceChildren(h("div", { class: "reader-empty" }, icon("search"), h("p", {}, message),
-      h("button", { type: "button", class: "btn primary", onclick: () => dialog.close() }, t("تصفّح الأرشيف", "Browse the archive"))));
+export async function mountReader(host: HTMLElement, entry: ArchiveConversation, options: ReaderOptions = {}) {
+  const ticket = String(Math.random());
+  host.dataset.ticket = ticket;
+  host.className = `chat-view skin-${entry.model}`;
+  host.replaceChildren(h("div", { class: "reader-empty" }, h("span", { class: "spinner" }), h("p", {}, t("Loading…"))));
+  let c: ArchiveConversation;
+  try { c = await loadConversation(entry); }
+  catch (error) {
+    if (host.dataset.ticket === ticket) host.replaceChildren(h("div", { class: "reader-empty" }, h("p", {}, error instanceof Error ? error.message : t("Could not load")),
+      options.onClose && h("button", { type: "button", class: "btn", onclick: options.onClose }, t("Close"))));
+    return;
   }
+  if (host.dataset.ticket !== ticket) return;
+  const model = modelOf(c.model);
+  const shareUrl = shareUrlOf(c);
+  if (!c.id.startsWith("live:")) store.set(RECENT, [c.id, ...store.get<string[]>(RECENT, []).filter(x => x !== c.id)].slice(0, 9));
+  speechSynthesis?.cancel();
 
-  async function open(id: string, next: Context) {
-    context = next;
-    const mine = ++token;
-    if (!dialog.open) dialog.showModal();
-    dialog.replaceChildren(h("div", { class: "reader-empty" }, h("span", { class: "spinner" }), h("p", {}, t("جارٍ التحميل…", "Loading…"))));
-    const entry = context.list.find(d => d.id === id || d.slug === id || d.source_record_id === id);
-    if (!entry) return missing(t("هذه المحادثة ليست ضمن إصدار الأرشيف الحالي.", "This conversation is not in the current archive release."));
-    try {
-      const full = await loadConversation(context.manifest, entry);
-      if (mine === token) render({ ...entry, ...full });
-    } catch (error) {
-      if (mine === token) missing(error instanceof Error ? error.message : t("تعذر التحميل", "Could not load"));
+  const favorite = button("heart", t("Favorite"), () => {
+    const saved = store.get<string[]>(FAVORITES, []);
+    const has = saved.includes(c.id);
+    store.set(FAVORITES, has ? saved.filter(x => x !== c.id) : [...saved, c.id]);
+    favorite.classList.toggle("on", !has);
+    toast(has ? t("Removed") : t("Saved"));
+  });
+  favorite.classList.toggle("on", store.get<string[]>(FAVORITES, []).includes(c.id));
+
+  const menu = h("div", { class: "menu", hidden: true });
+  const item = (name: Parameters<typeof icon>[0], label: string, run: () => void) =>
+    h("button", { type: "button", onclick: () => { menu.hidden = true; run(); } }, icon(name), label);
+  const base = (c.id.replace(/\W+/g, "-")).slice(0, 60);
+  menu.append(
+    item("share", t("Share"), () => void (navigator.share ? navigator.share({ title: c.title, url: shareUrl }).catch(() => {}) : copyText(shareUrl))),
+    item("link", t("Copy link"), () => void copyText(shareUrl)),
+    item("copy", t("Copy") + " Markdown", () => void copyText(markdownExport(c))),
+    item("download", "Markdown", () => saveFile(`${base}.md`, markdownExport(c))),
+    item("download", "TXT", () => saveFile(`${base}.txt`, c.messages.map(m => `[${m.role}]\n${m.content}`).join("\n\n"))),
+    item("download", "JSON", () => saveFile(`${base}.json`, JSON.stringify(c, null, 2))),
+    item("download", "ZIP", async () => {
+      const { default: JSZip } = await import("jszip");
+      const zip = new JSZip();
+      zip.file("conversation.md", markdownExport(c));
+      (c.artifacts || []).forEach((a, i) => zip.file(`files/${i + 1}-${a.filename.replace(/[\/\\]+/g, "_")}`, a.content));
+      saveFile(`${base}.zip`, await zip.generateAsync({ type: "blob" }));
+    }));
+
+  const thread = h("div", { class: "thread" });
+  const scroller = h("div", { class: "reader-scroll" });
+  const progress = h("i", { class: "progress" });
+  scroller.onscroll = () => { progress.style.inlineSize = `${100 * scroller.scrollTop / Math.max(1, scroller.scrollHeight - scroller.clientHeight)}%`; };
+
+  let translating = false;
+  const texts: { body: HTMLElement; original: string; translated?: Record<string, string> }[] = [];
+  async function applyTranslation() {
+    const target = translateTarget();
+    for (const item of texts) {
+      if (!translating || host.dataset.ticket !== ticket) return;
+      if (item.body.dataset.lang === target) continue;
+      item.translated ??= {};
+      item.translated[target] ??= await translate(item.original, target);
+      if (!translating) return;
+      const next = markdownBody(item.translated[target]);
+      next.className = item.body.className; next.dataset.lang = target;
+      item.body.replaceWith(next); item.body = next;
     }
   }
-
-  function render(c: ArchiveConversation) {
-    const model = modelOf(c.model);
-    dialog.style.setProperty("--model", model.color);
-    store.set(RECENT, [c.id, ...store.get<string[]>(RECENT, []).filter(x => x !== c.id)].slice(0, 8));
-    const position = context.list.findIndex(d => d.id === c.id);
-    const go = (step: number) => { const d = context.list[position + step]; if (d) { context.onChange(d.id); void open(d.id, context); } };
-    const shareUrl = `${location.origin}${location.pathname}?id=${encodeURIComponent(c.id)}`;
-
-    const favorite = button("heart", t("المفضلة", "Favorite"), () => {
-      const saved = store.get<string[]>(FAVORITES, []);
-      const has = saved.includes(c.id);
-      store.set(FAVORITES, has ? saved.filter(x => x !== c.id) : [...saved, c.id]);
-      favorite.classList.toggle("on", !has);
-      toast(has ? t("أزيلت من المفضلة", "Removed") : t("أضيفت إلى المفضلة", "Saved"));
-    });
-    favorite.classList.toggle("on", store.get<string[]>(FAVORITES, []).includes(c.id));
-
-    const menu = h("div", { class: "menu glass", hidden: true });
-    const item = (name: Parameters<typeof icon>[0], label: string, run: () => void) =>
-      h("button", { type: "button", onclick: () => { menu.hidden = true; run(); } }, icon(name), label);
-    const base = c.slug || c.id;
-    menu.append(
-      item("link", t("نسخ رابط المحادثة", "Copy link"), () => void copyText(shareUrl)),
-      item("copy", t("نسخ كـ Markdown", "Copy as Markdown"), () => void copyText(markdownExport(c))),
-      item("download", "Markdown", () => saveFile(`${base}.md`, markdownExport(c))),
-      item("download", "TXT", () => saveFile(`${base}.txt`, c.messages.map(m => `[${m.role}]\n${m.content}`).join("\n\n"))),
-      item("download", "JSON", () => saveFile(`${base}.json`, JSON.stringify(c, null, 2))),
-      item("download", t("ZIP مع الملفات", "ZIP with files"), async () => {
-        const { default: JSZip } = await import("jszip");
-        const zip = new JSZip();
-        zip.file("conversation.md", markdownExport(c));
-        (c.artifacts || []).forEach((a, i) => zip.file(`files/${i + 1}-${a.filename.replace(/[\/\\]+/g, "_")}`, a.content));
-        saveFile(`${base}.zip`, await zip.generateAsync({ type: "blob" }));
-      }));
-
-    const messages = h("div", { class: "thread" });
-    const scroller = h("div", { class: "reader-scroll" });
-    const progress = h("i", { class: "progress" });
-    scroller.onscroll = () => { progress.style.inlineSize = `${100 * scroller.scrollTop / Math.max(1, scroller.scrollHeight - scroller.clientHeight)}%`; };
-
-    let shown = 0;
-    const more = h("button", { type: "button", class: "btn load-more", onclick: () => grow(shown + PAGE) });
-    function grow(target: number) {
-      for (; shown < Math.min(target, c.messages.length); shown++) more.before(bubble(c.messages[shown], shown));
-      more.hidden = shown >= c.messages.length;
-      more.textContent = t(`عرض المزيد (${c.messages.length - shown})`, `Show more (${c.messages.length - shown})`);
+  const translateName = () => `${t("Translate")} · ${LANGS.find(l => l[0] === translateTarget())?.[1] || ""}`;
+  const translateButton = button("languages", translateName(), () => {
+    translating = !translating;
+    translateButton.classList.toggle("on", translating);
+    translateButton.title = translating ? t("Original text") : translateName();
+    translateButton.setAttribute("aria-label", translateButton.title);
+    if (translating) {
+      toast(t("Translation sends the text to Google Translate."));
+      void applyTranslation().catch(() => { translating = false; translateButton.classList.remove("on"); toast(t("Translation failed")); });
+    } else for (const item of texts) {
+      const next = markdownBody(item.original);
+      next.className = item.body.className;
+      item.body.replaceWith(next); item.body = next;
     }
-    const jump = (i: number) => {
-      grow(i + 1);
-      side.classList.remove("open");
-      const target = messages.querySelector(`#m${i}`);
-      target?.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
+  });
+  const appButton = button("external", t("Open in app"), () => openInApp(c), "icon-btn accent");
 
-    function bubble(m: ArchiveMessage, i: number) {
-      const role = String(m.role).toLowerCase();
-      const body = h("div", { class: "md", dir: "auto" });
-      body.innerHTML = renderMarkdown(m.content || "");
-      for (const el of body.querySelectorAll("p,li,h1,h2,h3,h4,td,blockquote")) el.setAttribute("dir", "auto");
-      for (const a of body.querySelectorAll("a")) { a.target = "_blank"; a.rel = "noopener nofollow"; }
-      decorateCode(body);
-      const hidden = ["thinking", "reasoning", "analysis", "tool", "function", "system"].includes(role);
-      const card = h("article", { class: `msg ${role === "user" ? "user" : "bot"}`, id: `m${i}`, "data-role": role });
-      const actions = h("div", { class: "msg-actions" },
-        button("copy", t("نسخ الرسالة", "Copy message"), () => void copyText(m.content)),
-        button("link", t("رابط الرسالة", "Message link"), () => void copyText(`${shareUrl}#m${i}`)),
-        role === "user" && button("message", t("إظهار الرد", "Show reply"), () => {
-          grow(i + 3);
-          for (let n = card.nextElementSibling as HTMLElement | null; n?.classList.contains("msg") && n.dataset.role !== "user"; n = n.nextElementSibling as HTMLElement | null) n.classList.toggle("peek");
-        }, "icon-btn reply"));
-      const avatar = role === "user" ? h("span", { class: "avatar" }, icon("user")) : h("span", { class: "avatar" }, logo(c.model));
-      const content = hidden
-        ? h("details", {}, h("summary", {}, role === "tool" || role === "function" ? t("مخرجات الأداة", "Tool output") : t("التفكير", "Thinking")), body)
-        : body;
-      if (!hidden && (m.content || "").length > 2200) {
-        body.classList.add("folded");
-        const unfold = h("button", { type: "button", class: "btn small", onclick: () => { body.classList.remove("folded"); unfold.remove(); } }, t("عرض الرسالة كاملة", "Show full message"));
-        actions.prepend(unfold);
-      }
-      card.append(avatar, h("div", { class: "msg-main" }, h("span", { class: "who" }, role === "user" ? t("المستخدم", "User") : model.name), content, actions));
-      return card;
-    }
-
-    const questions = c.messages.map((m, i) => ({ m, i })).filter(x => x.m.role === "user");
-    const files = c.artifacts || [];
-    const side = h("aside", { class: "reader-side" },
-      h("h3", {}, t("مسار الأسئلة", "Questions"), h("b", {}, String(questions.length))),
-      h("ol", { class: "toc" }, ...questions.map(q => h("li", {}, h("button", { type: "button", dir: "auto", onclick: () => jump(q.i) }, q.m.content.replace(/```[\s\S]*?(```|$)/g, " ").replace(/\s+/g, " ").trim().slice(0, 70) || t("كود", "Code"))))),
-      h("h3", {}, t("الملفات", "Files"), h("b", {}, String(files.length))),
-      h("ul", { class: "files" }, ...files.slice(0, 60).map(a => h("li", {}, icon("file"), h("span", { dir: "ltr" }, a.filename),
-        button("copy", t("نسخ", "Copy"), () => void copyText(a.content)),
-        button("download", t("تنزيل", "Download"), () => saveFile(a.filename, a.content)),
-        /^(html|htm|svg)$/i.test(a.language) && button("eye", t("معاينة", "Preview"), () => preview(a.language, a.content))))));
-
-    const journey = button("route", t("رحلة الأوامر", "Prompt journey"), () => {
-      const on = messages.classList.toggle("journey");
-      journey.classList.toggle("on", on);
-      journey.setAttribute("aria-pressed", String(on));
-      if (on) grow(c.messages.length);
-    }, "chip");
-
-    const original = c.source_url?.startsWith("https://") && h("a", { class: "chip", href: c.source_url, target: "_blank", rel: "noopener nofollow" }, icon("external"), h("span", {}, t("الأصل", "Original")));
-
-    messages.append(more);
-    scroller.append(
-      h("div", { class: "reader-title" }, h("h2", { dir: "auto" }, c.title),
-        h("div", { class: "chips" }, journey, original, h("span", { class: "chip quiet" }, `${c.license || ""} · ${c.source}`))),
-      messages);
-
-    dialog.replaceChildren(
-      h("header", { class: "reader-head" },
-        button("x", t("إغلاق", "Close"), () => dialog.close()),
-        h("div", { class: "reader-model" }, logo(c.model), h("div", {}, h("strong", {}, model.name), h("small", {}, `${c.message_count} ${t("رسالة", "messages")}`))),
-        h("div", { class: "head-actions" },
-          button(isArabic() ? "prev" : "next", t("السابقة", "Previous"), () => go(-1), "icon-btn nav-step"),
-          button(isArabic() ? "next" : "prev", t("التالية", "Next"), () => go(1), "icon-btn nav-step"),
-          favorite,
-          button("panel", t("الأسئلة والملفات", "Questions and files"), () => side.classList.toggle("open"), "icon-btn side-toggle"),
-          button("download", t("تصدير", "Export"), () => { menu.hidden = !menu.hidden; })),
-        menu, progress),
-      h("div", { class: "reader-body" }, side, scroller));
-    grow(PAGE);
-    const anchor = /^#m(\d+)$/.exec(location.hash);
-    if (anchor) requestAnimationFrame(() => jump(Number(anchor[1])));
+  let shown = 0;
+  const more = h("button", { type: "button", class: "btn load-more", onclick: () => { grow(shown + PAGE); if (translating) void applyTranslation().catch(() => toast(t("Translation failed"))); } });
+  function grow(target: number) {
+    for (; shown < Math.min(target, c.messages.length); shown++) more.before(bubble(c.messages[shown], shown));
+    more.hidden = shown >= c.messages.length;
+    more.textContent = `${t("Show more")} (${c.messages.length - shown})`;
   }
-  return { open };
+  const jump = (i: number) => {
+    grow(i + 1);
+    side.classList.remove("open");
+    thread.querySelector(`[data-index="${i}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  function bubble(m: ArchiveMessage, i: number) {
+    const role = String(m.role).toLowerCase();
+    const mine = role === "user";
+    const { thinking, text } = mine ? { thinking: "", text: m.content } : splitThinking(m);
+    const body = markdownBody(text || "");
+    texts.push({ body, original: text || "" });
+    const links = mine ? [] : linksOf(m, text || "");
+    const card = h("article", { class: `msg ${mine ? "user" : "bot"}`, "data-index": i, "data-role": role });
+    const actions = h("div", { class: "msg-actions" },
+      button("copy", t("Copy"), () => void copyText(m.content)),
+      !mine && button("volume", t("Read aloud"), () => {
+        if (speechSynthesis.speaking) return speechSynthesis.cancel();
+        const current = card.querySelector<HTMLElement>(".msg-main > .md")!;
+        const speech = new SpeechSynthesisUtterance((current.innerText || "").slice(0, 3000));
+        speech.lang = current.dataset.lang || (c.language && c.language !== "und" ? c.language : "en");
+        speechSynthesis.speak(speech);
+      }),
+      mine && button("message", t("Show reply"), () => {
+        grow(i + 3);
+        for (let n = card.nextElementSibling as HTMLElement | null; n?.classList.contains("msg") && n.dataset.role !== "user"; n = n.nextElementSibling as HTMLElement | null) n.classList.toggle("peek");
+      }, "icon-btn reply"));
+    if ((text || "").length > 2500) {
+      body.classList.add("folded");
+      const unfold = h("button", { type: "button", class: "btn small", onclick: () => { card.querySelector(".folded")?.classList.remove("folded"); unfold.remove(); } }, t("Show full message"));
+      actions.prepend(unfold);
+    }
+    card.append(
+      h("span", { class: "avatar" }, mine ? icon("user") : logo(c.model)),
+      h("div", { class: "msg-main" },
+        h("span", { class: "who" }, mine ? t("User") : c.model_label || model.name),
+        thinking && h("details", { class: "thinking" }, h("summary", {}, icon("brain"), t("Thinking")), markdownBody(thinking)),
+        links.length > 0 && h("div", { class: "cites" }, h("b", {}, icon("globe"), t("Sources")), ...links.map((url, n) =>
+          h("a", { href: url, target: "_blank", rel: "noopener noreferrer nofollow" }, h("i", {}, String(n + 1)), hostname(url)))),
+        body, actions));
+    return card;
+  }
+
+  const questions = c.messages.map((m, i) => ({ m, i })).filter(x => x.m.role === "user");
+  const files = c.artifacts || [];
+  const side = h("aside", { class: "reader-side" },
+    h("h3", {}, t("Questions"), h("b", {}, String(questions.length))),
+    h("ol", { class: "toc" }, ...questions.map(q => h("li", {}, h("button", { type: "button", dir: "auto", onclick: () => jump(q.i) }, q.m.content.replace(/```[\s\S]*?(```|$)/g, " ").replace(/\s+/g, " ").trim().slice(0, 70) || "…")))),
+    h("h3", {}, t("Files"), h("b", {}, String(files.length))),
+    h("ul", { class: "files" }, ...files.map(a => h("li", {}, icon("file"), h("span", { dir: "ltr" }, a.filename),
+      button("copy", t("Copy"), () => void copyText(a.content)),
+      button("download", t("Download"), () => saveFile(a.filename, a.content)),
+      /^(html|htm|svg)$/i.test(a.language) && button("eye", t("Preview"), () => preview(a.language, a.content))))));
+
+  const journey = button("route", t("Prompt journey"), () => {
+    const on = thread.classList.toggle("journey");
+    journey.classList.toggle("on", on);
+    side.classList.remove("open");
+    if (on) grow(c.messages.length);
+  }, "chip");
+  side.prepend(h("div", { class: "chips" }, journey,
+    c.source_url?.startsWith("https://") && h("a", { class: "chip", href: c.source_url, target: "_blank", rel: "noopener noreferrer nofollow" }, icon("external"), h("span", {}, t("Original source")))));
+
+  // Attribution stays with every conversation (the licenses require it), but below it, not above.
+  thread.append(more);
+  scroller.append(thread, h("p", { class: "provenance" }, h("bdi", {}, `${c.source} · ${c.license || ""}`), " · ", `${t("Read-only archive · not affiliated with")} ${model.maker}`));
+
+  host.replaceChildren(
+    h("header", { class: "reader-head" },
+      options.onClose ? button("x", t("Close"), options.onClose) : options.onMenu && button("menu", t("Conversation list"), options.onMenu, "icon-btn menu-toggle"),
+      h("div", { class: "reader-model" }, logo(c.model), h("div", {}, h("strong", {}, model.name), h("small", {}, `${c.message_count} ${t("messages")}`))),
+      h("div", { class: "head-actions" },
+        options.onStep && button("prev", t("Previous"), () => options.onStep!(-1), "icon-btn nav-step"),
+        options.onStep && button("next", t("Next"), () => options.onStep!(1), "icon-btn nav-step"),
+        translateButton, appButton, favorite,
+        button("panel", `${t("Questions")} · ${t("Files")}`, () => side.classList.toggle("open"), "icon-btn side-toggle"),
+        button("download", t("Export"), () => { menu.hidden = !menu.hidden; })),
+      menu, progress),
+    h("div", { class: "reader-body" }, scroller, side));
+  grow(PAGE);
 }

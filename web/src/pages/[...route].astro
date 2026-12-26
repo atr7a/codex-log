@@ -1,0 +1,38 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { FAMILIES } from "../lib/families.mjs";
+
+export function getStaticPaths() {
+  const views = [["", "home"], ["projects", "projects"], ["search", "search"], ["collection", "collection"], ["live", "live"], ["read", "search"]];
+  const names: Record<string, string> = { chatgpt: "ChatGPT", claude: "Claude", gemini: "Gemini", deepseek: "DeepSeek", grok: "Grok", perplexity: "Perplexity", qwen: "Qwen", llama: "Llama", mistral: "Mistral", kimi: "Kimi", copilot: "Copilot", glm: "GLM", other: "AI" };
+  return ["", "ar", "en"].flatMap(locale => [
+    ...views.map(([path, view]) => ({ params: { route: [locale, path].filter(Boolean).join("/") || undefined }, props: { locale: locale || "ar", view, model: "", name: "" } })),
+    ...FAMILIES.map((model: string) => ({ params: { route: [locale, "m", model].filter(Boolean).join("/") }, props: { locale: locale || "ar", view: "model", model, name: names[model] } }))
+  ]);
+}
+
+const { locale, view, model, name } = Astro.props;
+const ar = locale === "ar";
+const titles: Record<string, [string, string]> = {
+  home: ["أثر — أرشيف محادثات الذكاء الاصطناعي الحقيقية", "Athar — Archive of real AI conversations"],
+  projects: ["المشاريع المبنية بالذكاء الاصطناعي — أثر", "Projects built with AI — Athar"],
+  search: ["ابحث في محادثات الذكاء الاصطناعي — أثر", "Search AI conversations — Athar"],
+  collection: ["مجموعتي — أثر", "My collection — Athar"],
+  live: ["المكتبة الحية: ملايين المحادثات — أثر", "Live library: millions of chats — Athar"],
+  model: [`محادثات ${name} حقيقية — أثر`, `Real ${name} conversations — Athar`]
+};
+const title = titles[view][ar ? 0 : 1];
+const description = view === "model"
+  ? (ar ? `اقرأ محادثات عامة حقيقية مع ${name}: الأوامر والردود والأكواد والملفات، مع ذكر المصدر والرخصة.` : `Read real public conversations with ${name}: prompts, answers, code and files, with source and license.`)
+  : (ar ? "أرشيف مفتوح وغير ربحي لمحادثات حقيقية مع ChatGPT وClaude وGemini وDeepSeek وغيرها، بالأكواد والملفات والمصادر." : "An open, non-commercial archive of real conversations with ChatGPT, Claude, Gemini, DeepSeek and more, with code, files and sources.");
+---
+<BaseLayout title={title} description={description} locale={locale} active={view} chrome={view !== "model"}>
+  <div id="app" data-view={view} data-model={model}><div class="skeleton"><i></i><i></i><i></i></div></div>
+  <dialog id="reader" class="reader"></dialog>
+</BaseLayout>
+<script>
+  import { startApp } from "../lib/app";
+  import { translatePage } from "../lib/i18n";
+  translatePage();
+  void startApp(document.getElementById("app")!);
+</script>

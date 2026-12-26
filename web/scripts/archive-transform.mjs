@@ -48,7 +48,7 @@ export function describe(firstUserMessage, fallback) {
 }
 
 export function cleanRecord(record) {
-  const messages = (record.messages || []).map(m => ({ ...m, content: redact(m.content) }));
+  const messages = (record.messages || []).map(m => ({ ...m, content: redact(m.content), ...(m.thinking ? { thinking: redact(m.thinking) } : {}), ...(m.links ? { links: m.links.map(redact) } : {}) }));
   const artifacts = (record.artifacts || []).map(a => ({ ...a, content: redact(a.content) }));
   const first = messages.find(m => m.role === "user")?.content || messages[0]?.content || "";
   const { title, summary } = describe(first, redact(record.title || "Untitled"));
@@ -58,9 +58,11 @@ export function cleanRecord(record) {
 
 export function indexEntry(r, shard) {
   return {
-    id: r.id, slug: r.slug, shard, title: r.title, summary: r.summary, model: r.model,
+    id: r.id, shard, title: r.title, summary: r.summary, model: r.model, model_label: r.model_label || "",
     source: typeof r.source === "string" ? r.source : "", language: r.language, license: r.license,
-    tags: r.tags || [], quality_score: r.quality_score, message_count: r.message_count,
-    code_block_count: r.code_block_count || 0, source_record_id: r.source_record_id ?? undefined, has_artifacts: (r.artifacts || []).length > 0 || !!r.has_artifacts
+    tags: r.tags || [], quality_score: Math.round(r.quality_score || 0), message_count: r.message_count,
+    code_block_count: r.code_block_count || 0, source_record_id: r.source_record_id ?? undefined,
+    has_artifacts: (r.artifacts || []).length > 0 || !!r.has_artifacts,
+    has_thinking: (r.messages || []).some(m => m.thinking) || undefined
   };
 }
