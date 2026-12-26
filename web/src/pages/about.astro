@@ -1,0 +1,30 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+const title = "About Codex log";
+const description = "Codex log is an independent, read-only archive of publicly accessible AI conversations, with searchable transcripts, code and source attribution.";
+---
+<BaseLayout title={title} description={description} locale="en" active="home">
+  <article class="static-chat">
+    <h1>About Codex log</h1>
+    <p>Codex log is an independent software project that organizes publicly accessible AI conversations into a searchable, read-only archive.</p>
+    <h2>What the archive provides</h2>
+    <ul>
+      <li>Searchable conversation records from multiple AI platforms and public datasets.</li>
+      <li>Readable transcripts, code snippets and available conversation artifacts.</li>
+      <li>Source attribution and licensing information where supplied by the source dataset.</li>
+      <li>Links to original sources when a stable source URL is available.</li>
+    </ul>
+    <h2>Read-only and independent</h2>
+    <p>Codex log does not provide a way to send messages to the original AI services or modify source conversations. It is not affiliated with, endorsed by, or operated by the AI providers whose systems may be represented in archived records.</p>
+    <h2>Sources, licenses and corrections</h2>
+    <p>Records may originate from third-party public datasets. Their terms and licenses can differ by source and, in some cases, by record. Review the attribution and license information shown with each conversation before reuse.</p>
+    <p>To report an attribution problem, request a correction or raise a content concern, use the <a href="https://github.com/atr7a/codex-log/issues">project issue tracker</a>. Do not post passwords, access tokens or other sensitive personal information in a public issue.</p>
+    <h2>Project links</h2>
+    <ul>
+      <li><a href="https://codexlog.cv/">Website</a></li>
+      <li><a href="https://github.com/atr7a/codex-log">Source repository</a></li>
+      <li><a href="/developers/">Developer documentation</a></li>
+      <li><a href="/privacy/">Privacy information</a></li>
+    </ul>
+  </article>
+</BaseLayout>
