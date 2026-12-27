@@ -79,7 +79,7 @@ function markdownExport(c: ArchiveConversation) {
 }
 const shareUrlOf = (c: ArchiveConversation) => c.id.startsWith("live:")
   ? `${location.origin}${location.pathname}?id=${encodeURIComponent(c.id)}`
-  : `${location.origin}${import.meta.env.BASE_URL.replace(/\/?$/, "/")}m/${c.model}/?id=${encodeURIComponent(c.id)}`;
+  : `${location.origin}${import.meta.env.BASE_URL.replace(/\/?$/, "/")}${c.page ? `c/${c.id.replace(/[^\w-]/g, "-")}/` : `m/${c.model}/?id=${encodeURIComponent(c.id)}`}`;
 
 function openInApp(c: ArchiveConversation) {
   const model = modelOf(c.model);
@@ -264,6 +264,7 @@ export async function mountReader(host: HTMLElement, entry: ArchiveConversation,
         options.onStep && button("prev", t("Previous"), () => options.onStep!(-1), "icon-btn nav-step"),
         options.onStep && button("next", t("Next"), () => options.onStep!(1), "icon-btn nav-step"),
         translateButton, appButton, favorite,
+        button("share", t("Share"), () => void (navigator.share ? navigator.share({ title: c.title, url: shareUrl }).catch(() => {}) : copyText(shareUrl))),
         button("panel", `${t("Questions")} · ${t("Files")}`, () => side.classList.toggle("open"), "icon-btn side-toggle"),
         button("download", t("Export"), () => { menu.hidden = !menu.hidden; })),
       menu, progress),

@@ -31,7 +31,7 @@ const description = view === "model"
   ? (ar ? `اقرأ محادثات عامة حقيقية مع ${name}: الأوامر والردود والأكواد والملفات، مع ذكر المصدر والرخصة.` : `Read real public conversations with ${name}: prompts, answers, code and files, with source and license.`)
   : (ar ? "Codex log: أرشيف مفتوح وغير ربحي لمحادثات حقيقية مع ChatGPT وClaude وGemini وDeepSeek وغيرها، بالأكواد والملفات والمصادر." : "Codex log: an open, non-commercial archive of real conversations with ChatGPT, Claude, Gemini, DeepSeek and more, with code, files and sources.");
 ---
-<BaseLayout title={title} description={description} locale={locale} active={view} chrome={view !== "model"}>
+<BaseLayout title={title} description={description} locale={locale} active={view} chrome={view !== "model"} image={view === "model" ? `og/${model}.jpg` : "og.png"}>
   <div id="app" data-view={view} data-model={model}>{view === "home" ? (
     <section class="hero">
       <img class="hero-mark" src={base + "favicon.svg"} alt="Codex log" width="88" height="88" />

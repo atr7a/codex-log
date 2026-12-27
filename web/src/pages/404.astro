@@ -1,0 +1,12 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<BaseLayout title="404 — Codex log" description="Page not found" locale="en" active="home">
+  <article class="static-chat" style="text-align:center">
+    <h1>404</h1>
+    <p lang="en" dir="ltr">This page does not exist or has moved.</p>
+    <p lang="ar" dir="rtl">هذه الصفحة غير موجودة أو تغيّر مكانها.</p>
+    <p><a class="btn primary" href={base}>Codex log</a> <a class="btn" href={base + "search/"}>Search · بحث</a></p>
+  </article>
+</BaseLayout>

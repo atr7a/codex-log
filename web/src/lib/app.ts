@@ -123,7 +123,11 @@ async function home(root: HTMLElement, manifest: ArchiveManifest, open: Open) {
     h("a", { class: "category glass", href: route(`search/?category=${id}`), style: `--c:${c.color}` }, h("span", { class: "badge" }, icon(c.icon)), h("strong", {}, t(c.label)))));
 
   const recentBox = h("div");
-  root.replaceChildren(hero, heading(t("Models")), modelGrid, liveBanner, heading(t("Categories")), categoryGrid, recentBox,
+  const daily = manifest.featured[Math.floor(Date.now() / 864e5) % (manifest.featured.length || 1)];
+  const today = daily ? [heading(t("Conversation of the day")), h("div", { class: "today" }, card(daily, manifest.featured, open))] : [];
+  const shelf = ([["brain", "Arabic conversations", "search/?lang=ar"], ["file", "Built with files", "projects/"], ["message", "Longest conversations", "search/?sort=long"]] as const)
+    .map(([name, label, href]) => h("a", { class: "category glass", href: route(href), style: "--c:var(--c-accent)" }, h("span", { class: "badge" }, icon(name)), h("strong", {}, t(label))));
+  root.replaceChildren(hero, ...today, heading(t("Collections")), h("div", { class: "categories" }, ...shelf), heading(t("Models")), modelGrid, liveBanner, heading(t("Categories")), categoryGrid, recentBox,
     heading(t("Picked conversations"), route("search/")), grid(manifest.featured, open, 9));
   if (manifest.corpus_version) root.append(h("p", { class: "corpus" }, `${t("Archive version")} `,
     h("a", { href: `${base}archive/fingerprints.txt`, title: `SHA-256 ${manifest.corpus_version}` }, h("bdi", {}, manifest.corpus_version.slice(0, 12)))));
@@ -141,7 +145,7 @@ async function browse(root: HTMLElement, open: Open, projects: boolean) {
   const hay = new Map(docs.map(d => [d, normalize(`${d.title} ${d.summary} ${d.model_label} ${d.tags.join(" ")}`)]));
   const params = new URLSearchParams(location.search);
   const input = h("input", { type: "search", dir: "auto", value: params.get("q") || "", placeholder: t("Search a problem, technology or file…"), "aria-label": t("Search") });
-  const state: Record<string, string> = { model: params.get("model") || "", category: params.get("category") || "", language: params.get("lang") || "", sort: "quality" };
+  const state: Record<string, string> = { model: params.get("model") || "", category: params.get("category") || "", language: params.get("lang") || "", sort: params.get("sort") || "quality" };
   const select = (key: string, options: [string, string][]) => {
     const el = h("select", { "aria-label": key, class: "glass" }, ...options.map(([value, text]) => h("option", { value }, text)));
     el.value = state[key]; el.onchange = () => { state[key] = el.value; render(); };

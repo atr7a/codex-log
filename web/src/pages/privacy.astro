@@ -1,10 +1,11 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const title = "Privacy";
 const description = "Privacy information for the Codex log public, read-only AI conversation archive.";
 ---
 <BaseLayout title={title} description={description} locale="en" active="home">
-  <article class="static-chat">
+  <article class="static-chat" lang="en" dir="ltr">
     <h1>Privacy</h1>
     <p>This page describes the intended privacy approach for the public Codex log website. It is not a legal certification or a promise that every upstream dataset is free of personal information.</p>
     <h2>Public archive content</h2>
@@ -13,12 +14,14 @@ const description = "Privacy information for the Codex log public, read-only AI 
     <p>The archive applies automated filtering to selected sensitive patterns during data preparation. Automated redaction is imperfect and may miss personal information or incorrectly redact ordinary text. Do not treat the archive as a verified anonymization service.</p>
     <h2>Website operations</h2>
     <p>The website is delivered through its hosting provider. The host may process technical request information, such as IP address, browser details and request logs, for delivery, security and abuse prevention under its own policies. This page does not claim that Codex log independently stores or controls all such infrastructure logs.</p>
+    <h2>What stays in your browser, and what leaves it</h2>
+    <p>Favorites, recently read chats and settings are saved only in your browser. When you press Translate, the text of that conversation is sent to Google Translate. The live library reads directly from Hugging Face.</p>
     <h2>Third-party services and source datasets</h2>
     <p>External source platforms, dataset hosts and linked websites operate under their own privacy policies and terms. Following an external link takes you outside the Codex log website.</p>
     <h2>Corrections and removal concerns</h2>
     <p>If you believe a record exposes sensitive information, is incorrectly attributed or should be reviewed under its source terms, open an issue in the <a href="https://github.com/atr7a/codex-log/issues">project issue tracker</a>. Include the record URL and a concise explanation, but do not include additional sensitive data. Requests are reviewed; removal is not automatic and may require checking source licenses and provenance.</p>
     <h2>Contact and updates</h2>
     <p>Privacy practices may change as the project and its infrastructure evolve. This page should be updated whenever actual data flows, retention practices or operational providers change.</p>
-    <p><a href="/about/">About Codex log</a> · <a href="/developers/">Developer documentation</a></p>
+    <p><a href={base + "about/"}>About Codex log</a> · <a href={base + "developers/"}>Developer documentation</a></p>
   </article>
 </BaseLayout>

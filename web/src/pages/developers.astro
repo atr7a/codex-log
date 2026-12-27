@@ -1,27 +1,21 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const title = "Developers — Codex log";
-const description = "Developer information for Codex log, including the planned remote Model Context Protocol integration and archive access.";
+const description = "Developer information for Codex log, including open data files, fingerprints and source code.";
 ---
 <BaseLayout title={title} description={description} locale="en" active="home">
-  <article class="static-chat">
+  <article class="static-chat" lang="en" dir="ltr">
     <h1>Developers</h1>
-    <p>Codex log is a read-only archive. This page is the integration reference for developers and agent builders.</p>
-    <h2>Remote MCP endpoint</h2>
-    <p><strong>Planned endpoint:</strong> <code>https://codexlog.cv/api/mcp</code></p>
-    <p>The remote Model Context Protocol service is under implementation. Do not configure an MCP client against this URL until the production endpoint has passed its protocol handshake, tool discovery and live data tests. The website's static archive pages are not themselves an MCP server.</p>
-    <h2>Planned tools</h2>
+    <p>Codex log is a read-only archive. This page lists the public files developers can read.</p>
+    <h2>Open data files</h2>
     <ul>
-      <li><code>search_logs</code> — search eligible public archive records and return concise summaries capped at 300 characters, with source references.</li>
-      <li><code>get_conversation</code> — retrieve an eligible conversation with its source, applicable license and attribution URL.</li>
-      <li><code>extract_code_snippets</code> — return code blocks with language and source references.</li>
+      <li><a href={base + "archive/manifest.json"}>manifest.json</a> — counts, shard list, checksums and the corpus version.</li>
+      <li><a href={base + "archive/fingerprints.txt"}>fingerprints.txt</a> — one SHA-256 fingerprint per conversation (<a href="https://github.com/atr7a/codex-log/blob/main/docs/fingerprints.md">how it is computed</a>).</li>
     </ul>
-    <h2>Transport and availability</h2>
-    <p>The intended transport is Streamable HTTP with stateless request handling. The service is not announced as available until a server-capable runtime, reliable per-client rate limiting and production tests are in place.</p>
-    <h2>Usage and attribution</h2>
-    <p>Use only records that are publicly accessible and permitted for the intended use. Preserve source attribution and applicable upstream license terms. Do not use the archive to retrieve private conversations, bypass access controls or infer that a public record is free of personal information.</p>
+    <p>Conversation shards are gzip-compressed JSON. Licenses differ per source and record; keep attribution and follow the upstream terms. There is no API or uptime guarantee.</p>
     <h2>Source code</h2>
     <p>Follow implementation progress in the <a href="https://github.com/atr7a/codex-log">GitHub repository</a> and its <a href="https://github.com/atr7a/codex-log/issues">issue tracker</a>.</p>
-    <p><a href="/about/">About</a> · <a href="/privacy/">Privacy</a></p>
+    <p><a href={base + "about/"}>About</a> · <a href={base + "privacy/"}>Privacy</a></p>
   </article>
 </BaseLayout>

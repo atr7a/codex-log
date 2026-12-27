@@ -17,6 +17,7 @@ const repository = process.env.ARCHIVE_REPOSITORY || "atr7a/codex-log";
 const base = process.env.VERCEL === "1" ? "/" : "/ai-chats-archive/";
 const PER_MODEL = Number(process.env.ARCHIVE_PER_MODEL || 2000);
 const SHARD = 200;
+const PAGES = 250; // conversations per model that get their own page (and share preview)
 const sha256 = data => createHash("sha256").update(data).digest("hex");
 // The home shelf changes every week: same quality pool, different order.
 const WEEK = Math.floor(Date.now() / 6048e5);
@@ -103,12 +104,12 @@ async function main() {
     for (let i = 0; i * SHARD < rows.length; i++) {
       const part = rows.slice(i * SHARD, (i + 1) * SHARD), key = `${family}-${i + 1}`;
       shards[key] = await write(`${key}.json.gz`, gzipSync(JSON.stringify(part), { level: 9 }));
-      documents.push(...part.map(r => indexEntry(r, key)));
+      documents.push(...part.map((r, n) => ({ ...indexEntry(r, key), page: i * SHARD + n < PAGES || undefined })));
     }
     const index = await write(`index-${family}.json.gz`, gzipSync(JSON.stringify({ documents }), { level: 9 }));
     models[family] = { count: documents.length, index };
     for (const d of documents) { languages[d.language] = (languages[d.language] || 0) + 1; all.push(d); }
-    for (const r of rows.slice(0, 250)) seo.push({
+    for (const r of rows.slice(0, PAGES)) seo.push({
       id: r.id, model: family, title: r.title, summary: r.summary, language: r.language, license: r.license, source: r.source,
       excerpt: r.messages.slice(0, 2).map(m => ({ role: m.role, content: m.content.slice(0, 1500) }))
     });

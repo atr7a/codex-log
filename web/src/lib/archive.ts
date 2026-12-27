@@ -2,7 +2,7 @@ export interface ArchiveMessage { role: string; content: string; thinking?: stri
 export interface ArchiveConversation {
   id: string; slug?: string; model: string; model_label?: string; title: string; summary: string; shard?: string;
   source: string; source_url?: string; language?: string; tags: string[];
-  content_hash?: string; source_record_id?: string; license?: string; license_url?: string; code_block_count?: number;
+  page?: boolean; content_hash?: string; source_record_id?: string; license?: string; license_url?: string; code_block_count?: number;
   message_count: number; quality_score: number; has_artifacts?: boolean; has_thinking?: boolean;
   messages: ArchiveMessage[]; artifacts?: { filename: string; language: string; content: string }[];
 }
