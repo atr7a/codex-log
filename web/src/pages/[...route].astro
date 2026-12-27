@@ -7,8 +7,8 @@ export function getStaticPaths() {
   const views = [["", "home"], ["projects", "projects"], ["search", "search"], ["collection", "collection"], ["live", "live"], ["read", "search"]];
   const names: Record<string, string> = { chatgpt: "ChatGPT", claude: "Claude", gemini: "Gemini", deepseek: "DeepSeek", grok: "Grok", perplexity: "Perplexity", qwen: "Qwen", llama: "Llama", mistral: "Mistral", kimi: "Kimi", copilot: "Copilot", glm: "GLM", other: "AI" };
   return ["", "ar", "en"].flatMap(locale => [
-    ...views.map(([path, view]) => ({ params: { route: [locale, path].filter(Boolean).join("/") || undefined }, props: { locale: locale || "ar", view, model: "", name: "" } })),
-    ...FAMILIES.map((model: string) => ({ params: { route: [locale, "m", model].filter(Boolean).join("/") }, props: { locale: locale || "ar", view: "model", model, name: names[model] } }))
+    ...views.map(([path, view]) => ({ params: { route: [locale, path].filter(Boolean).join("/") || undefined }, props: { locale: locale || "en", view, model: "", name: "" } })),
+    ...FAMILIES.map((model: string) => ({ params: { route: [locale, "m", model].filter(Boolean).join("/") }, props: { locale: locale || "en", view: "model", model, name: names[model] } }))
   ]);
 }
 
@@ -37,7 +37,7 @@ const description = view === "model"
       <img class="hero-mark" src={base + "favicon.svg"} alt="Codex log" width="88" height="88" />
       <h1>Codex log</h1>
       <p>{description}</p>
-      <nav>{FAMILIES.filter((m: string) => m !== "other").map((m: string) => <a class="chip" href={`${base}${ar ? "" : "en/"}m/${m}/`}>{m}</a>)}</nav>
+      <nav>{FAMILIES.filter((m: string) => m !== "other").map((m: string) => <a class="chip" href={`${base}${ar ? "ar/" : ""}m/${m}/`}>{m}</a>)}</nav>
       <ul>{picks.map(r => <li dir="auto"><a href={`${base}c/${r.id.replace(/[^\w-]/g, "-")}/`}>{r.title}</a></li>)}</ul>
     </section>
   ) : <div class="skeleton"><i></i><i></i><i></i></div>}</div>

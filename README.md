@@ -4,11 +4,11 @@
 
 # Codex log
 
-### كيف بنى غيرك ما تحاول بناءه؟
+### How did someone else build what you're trying to build?
 
-**محادثات حقيقية مع ChatGPT وClaude وGemini وDeepSeek وغيرها: الأمر الأول، الأخطاء، التصحيحات، والملفات.**
+**Real conversations with ChatGPT, Claude, Gemini, DeepSeek and more: the first prompt, the errors, the fixes and the files.**
 
-[**▶ افتح codexlog.cv**](https://codexlog.cv) · [English](#english)
+[**▶ Open codexlog.cv**](https://codexlog.cv)
 
 <a href="https://codexlog.cv"><img src="web/public/og.png" width="720" alt="Codex log — real AI conversations"></a>
 
@@ -16,58 +16,46 @@
 
 ---
 
-## هل تساءلت يوماً؟
+## Ever wondered?
 
-- ما الأمر الذي جعل النموذج **يفهم أخيراً**؟
-- كيف يفكّر DeepSeek **قبل** أن يجيبك؟
-- لو طُرح سؤالك على Claude أو Gemini أو Grok، كيف كان سيرد؟
+- Which prompt finally made the model **understand**?
+- How does DeepSeek think **before** it answers you?
+- How would Claude, Gemini or Grok have answered your question?
 
-الإجابات في محادثات حقيقية نشرها أصحاب مجموعات بيانات مفتوحة. **اقرأ بنفسك.**
+The answers are in real conversations published by the owners of open datasets. **Read them yourself.**
 
-## ما الذي ستجده؟
+## What's inside
 
 | | |
 |---|---|
-| 💬 **أكثر من 23,000 محادثة** | نحو 478 ألف رسالة، آلاف منها تحوي أكواداً وملفات |
-| 🎭 **واجهة لكل نموذج** | للقراءة فقط، بوضع داكن وفاتح |
-| 🔎 **مكتبة حية** | بحث في أكثر من 3 ملايين محادثة مباشرة من ناشريها |
-| 🌍 **8 لغات** | ترجمة المحادثة بضغطة (عبر Google Translate) |
-| 📦 **خذ ما تحتاج** | نسخ، تنزيل Markdown وJSON وZIP، ومعاينة HTML |
-| 🔓 **مجاني ومفتوح** | بلا حساب وبلا إعلانات |
+| 💬 **23,000+ conversations** | About 478K messages, thousands with code and files |
+| 🎭 **A view per model** | Read-only, in dark and light |
+| 🔎 **Live library** | Search 3M+ more, read directly from publishers |
+| 🌍 **8 languages** | One-tap translation (via Google Translate) |
+| 📦 **Take what you need** | Copy, export Markdown, JSON and ZIP, preview HTML |
+| 🔓 **Free and open** | No account, no ads |
 
-## المصادر
+## Sources
 
-| المصدر | الرخصة |
+| Source | License |
 |---|---|
 | [ShareChat](https://huggingface.co/datasets/sharechat-corpus/ShareChat) | CC BY-NC 4.0 |
-| [TCA-004](https://huggingface.co/datasets/TheChatArchive/TCA-004) | مختلطة حسب السجل، غير تجارية |
+| [TCA-004](https://huggingface.co/datasets/TheChatArchive/TCA-004) | Mixed per record, non-commercial |
 | [WildChat-4.8M](https://huggingface.co/datasets/allenai/WildChat-4.8M) | ODC-BY |
 | [DevGPT](https://github.com/NAIST-SE/DevGPT) | CC BY 4.0 |
 
-تحمل كل محادثة اسم مصدرها ورخصتها. نحاول إخفاء كلمات المرور والمفاتيح آلياً، وقد يفوتنا بعضها: [أبلغنا](https://github.com/atr7a/codex-log/issues) لنحذفها. التفاصيل في [DATA-LICENSES.md](DATA-LICENSES.md).
+Every conversation carries its source and license. Passwords and keys are redacted automatically, but some may slip through: [tell us](https://github.com/atr7a/codex-log/issues) and we will remove them. Details in [DATA-LICENSES.md](DATA-LICENSES.md).
 
-## التشغيل محلياً
+## Run locally
 
 ```bash
 cd web
 npm install
-npm run build   # Node 22+ — ضع HF_TOKEN لاستيراد ShareChat (يتطلب قبول شروطه)
+npm run build   # Node 22+. Set HF_TOKEN to import ShareChat (accept its terms first)
 npm run preview
 ```
 
-الموقع ثابت (Astro + TypeScript) ومنشور على Vercel، ويُعاد بناؤه أسبوعياً.
-
----
-
-<a id="english"></a>
-
-## English
-
-**How did someone else build what you're trying to build?**
-
-Codex log is a free, non-commercial, read-only library of real public AI conversations: 23,000+ curated chats with a dedicated view per model, live search across 3M+ more, translation into 8 languages, and exportable code and files. Every conversation keeps its source and license.
-
-**→ [codexlog.cv](https://codexlog.cv)**
+A static Astro + TypeScript site on Vercel, rebuilt weekly.
 
 ## License
 

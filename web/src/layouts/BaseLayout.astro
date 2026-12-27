@@ -14,7 +14,7 @@ import theme from "lucide-static/icons/sun-moon.svg?raw";
 import settings from "lucide-static/icons/settings.svg?raw";
 import { LANGS } from "../lib/i18n";
 
-const { title, description, locale = "ar", active = "home", chrome = true, image = "og.png" } = Astro.props;
+const { title, description, locale = "en", active = "home", chrome = true, image = "og.png" } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const prefix = Astro.url.pathname.slice(base.length).match(/^(ar|en)\//)?.[0] ?? "";
 const nav = [["home", "", "Home", house], ["projects", "projects/", "Projects", layers], ["search", "search/", "Explore", search], ["live", "live/", "Live library", library], ["collection", "collection/", "Collection", heart]];
@@ -99,7 +99,7 @@ const bare = path.replace(/^\/(ar|en)\//, "/");
       document.getElementById("theme-toggle").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; set("oa-theme", root.dataset.theme); };
       const sheet = document.getElementById("settings"), size = document.getElementById("font-size");
       const ui = document.getElementById("ui-lang"), tr = document.getElementById("translate-lang");
-      ui.value = root.lang; tr.value = get("oa-translate") || (root.lang === "en" ? "ar" : root.lang);
+      ui.value = root.lang; tr.value = get("oa-translate") || (["ar","fr","es","de","tr","ru","zh"].find(l => navigator.language.startsWith(l)) || root.lang);
       try { size.value = localStorage.getItem("oa-size") || "16"; } catch {}
       document.getElementById("settings-open").onclick = () => sheet.showModal();
       size.oninput = () => { root.style.setProperty("--read", size.value + "px"); set("oa-size", size.value); };

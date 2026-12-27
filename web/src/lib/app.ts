@@ -123,12 +123,13 @@ async function home(root: HTMLElement, manifest: ArchiveManifest, open: Open) {
     h("a", { class: "category glass", href: route(`search/?category=${id}`), style: `--c:${c.color}` }, h("span", { class: "badge" }, icon(c.icon)), h("strong", {}, t(c.label)))));
 
   const recentBox = h("div");
-  const daily = manifest.featured[Math.floor(Date.now() / 864e5) % (manifest.featured.length || 1)];
-  const today = daily ? [heading(t("Conversation of the day")), h("div", { class: "today" }, card(daily, manifest.featured, open))] : [];
-  const shelf = ([["brain", "Arabic conversations", "search/?lang=ar"], ["file", "Built with files", "projects/"], ["message", "Longest conversations", "search/?sort=long"]] as const)
+  const picks = manifest.featured.filter(d => uiLang() === "ar" || d.language !== "ar");
+  const daily = picks[Math.floor(Date.now() / 864e5) % (picks.length || 1)];
+  const today = daily ? [heading(t("Conversation of the day")), h("div", { class: "today" }, card(daily, picks, open))] : [];
+  const shelf = ([["file", "Built with files", "projects/"], ["message", "Longest conversations", "search/?sort=long"]] as const)
     .map(([name, label, href]) => h("a", { class: "category glass", href: route(href), style: "--c:var(--c-accent)" }, h("span", { class: "badge" }, icon(name)), h("strong", {}, t(label))));
   root.replaceChildren(hero, ...today, heading(t("Collections")), h("div", { class: "categories" }, ...shelf), heading(t("Models")), modelGrid, liveBanner, heading(t("Categories")), categoryGrid, recentBox,
-    heading(t("Picked conversations"), route("search/")), grid(manifest.featured, open, 9));
+    heading(t("Picked conversations"), route("search/")), grid(picks, open, 9));
   if (manifest.corpus_version) root.append(h("p", { class: "corpus" }, `${t("Archive version")} `,
     h("a", { href: `${base}archive/fingerprints.txt`, title: `SHA-256 ${manifest.corpus_version}` }, h("bdi", {}, manifest.corpus_version.slice(0, 12)))));
 
@@ -201,7 +202,7 @@ function library(root: HTMLElement, open: Open) {
   const familyChips = ["claude", "gemini", "deepseek", "grok", "qwen", "llama", "mistral"].map(id => toggle(models[id].name, () => family === id,
     () => { family = family === id ? "" : id; query = input.value = ""; }));
   const modelRow = h("div", { class: "chips" }, ...familyChips.map(c => c.el));
-  const topics = ["python", "website", "marketing", "business plan", "تصميم", "تسويق", "برمجة"].map(word => toggle(word, () => query === word,
+  const topics = ["python", "website", "marketing", "business plan", ...(uiLang() === "ar" ? ["تصميم", "تسويق", "برمجة"] : [])].map(word => toggle(word, () => query === word,
     () => { query = input.value = query === word ? "" : word; family = ""; }));
   const go = (next: number) => { page = Math.max(0, Math.min(last(), next)); void load(); };
   const pager = h("div", { class: "pager" }, button("prev", t("Previous"), () => go(page - 1)), label, button("next", t("Next"), () => go(page + 1)),

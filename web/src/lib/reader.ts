@@ -10,7 +10,7 @@ import { translate } from "./translate";
 
 const PREVIEW_CSP = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">';
 const PAGE = 30;
-export const translateTarget = () => store.get<string>("oa-translate", uiLang() === "en" ? "ar" : uiLang());
+export const translateTarget = () => store.get<string>("oa-translate", LANGS.find(l => navigator.language.startsWith(l[0]))?.[0] ?? uiLang());
 
 export function renderMarkdown(source: string): string {
   let html = marked.parse(source, { gfm: true, breaks: false }) as string;

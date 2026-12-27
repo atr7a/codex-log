@@ -97,10 +97,9 @@ Source code|الكود المصدري|Code source|Código fuente|Quellcode|Kayna
 Sources and licenses|المصادر والرخص|Sources et licences|Fuentes y licencias|Quellen und Lizenzen|Kaynaklar ve lisanslar|Источники и лицензии|来源与许可
 Conversation of the day|محادثة اليوم|Conversation du jour|Conversación del día|Gespräch des Tages|Günün sohbeti|Разговор дня|今日对话
 Collections|مجموعات|Collections|Colecciones|Sammlungen|Koleksiyonlar|Подборки|精选合集
-Arabic conversations|محادثات بالعربية|Conversations en arabe|Conversaciones en árabe|Arabische Gespräche|Arapça sohbetler|Беседы на арабском|阿拉伯语对话
 Built with files|مشاريع بملفات|Projets avec fichiers|Proyectos con archivos|Projekte mit Dateien|Dosyalı projeler|Проекты с файлами|带文件的项目
 Longest conversations|أطول المحادثات|Conversations les plus longues|Conversaciones más largas|Längste Gespräche|En uzun sohbetler|Самые длинные беседы|最长对话
-`;
+Open the full conversation|افتح المحادثة كاملة|Ouvrir la conversation complète|Abrir la conversación completa|Ganzes Gespräch öffnen|Sohbetin tamamını aç|Открыть всю беседу|打开完整对话`;
 const dict = new Map(TABLE.trim().split("\n").map(line => { const [en, ...rest] = line.split("|"); return [en, rest]; }));
 
 export const uiLang = () => (typeof document === "undefined" ? "en" : document.documentElement.lang || "en");

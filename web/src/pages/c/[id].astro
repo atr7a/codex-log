@@ -13,12 +13,12 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const full = `${base}m/${row.model}/?id=${encodeURIComponent(row.id)}`;
 const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@type": "CreativeWork", name: row.title, description: row.summary, inLanguage: row.language, license: row.license, isAccessibleForFree: true }).replace(/</g, "\\u003c");
 ---
-<BaseLayout title={`${row.title} — Codex log`} description={row.summary.slice(0, 155)} locale={row.language === "ar" ? "ar" : "en"} active="search" image={`og/${row.model}.jpg`}>
+<BaseLayout title={`${row.title} — Codex log`} description={row.summary.slice(0, 155)} locale="en" active="search" image={`og/${row.model}.jpg`}>
   <article class="static-chat">
     <h1 dir="auto">{row.title}</h1>
     <p class="count">{row.source} · {row.license}</p>
     {row.excerpt.map((m: any) => <section class="glass"><h2>{m.role === "user" ? "User" : "Assistant"}</h2><p dir="auto">{m.content}</p></section>)}
-    <a class="btn primary" href={full}>{row.language === "ar" ? "افتح المحادثة كاملة" : "Open the full conversation"}</a>
+    <a class="btn primary" href={full} data-i18n="Open the full conversation">Open the full conversation</a>
   </article>
   <script type="application/ld+json" set:html={jsonLd} />
 </BaseLayout>
