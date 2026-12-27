@@ -70,8 +70,10 @@ jobs:
       - name: Test Arabic and English search normalization
         run: node scripts/test_arabic_search.cjs
       - name: Test Astro reader, locale routes and security boundaries
-        run: node web/scripts/test_app_structure.mjs
+        run: |
+          node web/scripts/test_app_structure.mjs
           node web/scripts/test_transform.mjs
+          node web/scripts/test_fingerprint.mjs
       - name: Smoke-test live Hugging Face dataset APIs
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}

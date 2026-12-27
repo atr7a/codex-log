@@ -125,6 +125,8 @@ async function home(root: HTMLElement, manifest: ArchiveManifest, open: Open) {
   const recentBox = h("div");
   root.replaceChildren(hero, heading(t("Models")), modelGrid, liveBanner, heading(t("Categories")), categoryGrid, recentBox,
     heading(t("Picked conversations"), route("search/")), grid(manifest.featured, open, 9));
+  if (manifest.corpus_version) root.append(h("p", { class: "corpus" }, `${t("Archive version")} `,
+    h("a", { href: `${base}archive/fingerprints.txt`, title: `SHA-256 ${manifest.corpus_version}` }, h("bdi", {}, manifest.corpus_version.slice(0, 12)))));
 
   const recent = store.get<string[]>(RECENT, []).slice(0, 3);
   if (recent.length) {

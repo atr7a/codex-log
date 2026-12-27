@@ -1,3 +1,4 @@
+import { contentHash } from "./fingerprint.mjs";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import katex from "katex";
@@ -245,7 +246,15 @@ export async function mountReader(host: HTMLElement, entry: ArchiveConversation,
 
   // Attribution stays with every conversation (the licenses require it), but below it, not above.
   thread.append(more);
-  scroller.append(thread, h("p", { class: "provenance" }, h("bdi", {}, `${c.source} · ${c.license || ""}`), " · ", `${t("Read-only archive · not affiliated with")} ${model.maker}`));
+  // The fingerprint is recomputed here from the original text on screen, not just echoed.
+  const proof = c.content_hash && h("button", { type: "button", class: "fingerprint", title: `SHA-256 ${c.content_hash}`,
+    onclick: () => void copyText(c.content_hash!) }, h("bdi", {}, `SHA-256 ${c.content_hash.slice(0, 12)}…`), h("span", {}));
+  if (proof) void contentHash(c.messages).then(actual => {
+    const ok = actual === c.content_hash;
+    proof.classList.add(ok ? "ok" : "bad");
+    proof.lastElementChild!.textContent = ok ? `✓ ${t("Matches the archived text")}` : `✗ ${t("Does not match the archived text")}`;
+  }).catch(() => {});
+  scroller.append(thread, h("p", { class: "provenance" }, h("bdi", {}, `${c.source} · ${c.license || ""}`), " · ", `${t("Read-only archive · not affiliated with")} ${model.maker}`), proof || "");
 
   host.replaceChildren(
     h("header", { class: "reader-head" },

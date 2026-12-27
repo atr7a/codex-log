@@ -86,6 +86,9 @@ results|نتيجة|résultats|resultados|Ergebnisse|sonuç|результато�
 Search covers part of this dataset.|البحث يغطي جزءاً من هذه المجموعة.|La recherche couvre une partie du jeu.|La búsqueda cubre parte del conjunto.|Die Suche deckt nur einen Teil ab.|Arama verinin bir kısmını kapsar.|Поиск охватывает часть набора.|搜索仅覆盖部分数据。
 Try again|أعد المحاولة|Réessayer|Reintentar|Erneut versuchen|Tekrar dene|Повторить|重试
 Search millions in the live library|ابحث في الملايين بالمكتبة الحية|Chercher dans la bibliothèque en direct|Buscar en la biblioteca en vivo|In der Live-Bibliothek suchen|Canlı kütüphanede ara|Искать в живой библиотеке|在在线书库中搜索
+Matches the archived text|يطابق النص المؤرشف|Conforme au texte archivé|Coincide con el texto archivado|Stimmt mit dem Archivtext überein|Arşivlenen metinle eşleşiyor|Совпадает с архивным текстом|与存档文本一致
+Does not match the archived text|لا يطابق النص المؤرشف|Différent du texte archivé|No coincide con el texto archivado|Weicht vom Archivtext ab|Arşivlenen metinle eşleşmiyor|Не совпадает с архивным текстом|与存档文本不一致
+Archive version|إصدار الأرشيف|Version de l’archive|Versión del archivo|Archivversion|Arşiv sürümü|Версия архива|存档版本
 Random page|صفحة عشوائية|Page au hasard|Página al azar|Zufallsseite|Rastgele sayfa|Случайная страница|随机页
 Page|صفحة|Page|Página|Seite|Sayfa|Страница|页
 Open source and non-commercial. Every conversation carries its source and license.|مشروع مفتوح المصدر وغير ربحي. كل محادثة تحمل مصدرها ورخصتها.|Open source, non commercial. Chaque conversation porte sa source et sa licence.|Código abierto y no comercial. Cada chat lleva su fuente y licencia.|Open Source, nicht kommerziell. Jedes Gespräch nennt Quelle und Lizenz.|Açık kaynak, ticari değil. Her sohbette kaynak ve lisans var.|Открытый некоммерческий проект. У каждого диалога есть источник и лицензия.|开源非商业项目，每个对话都注明来源与许可。

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { createInterface } from "node:readline";
 import { cleanRecord, indexEntry } from "./archive-transform.mjs";
+import { contentHash, fingerprintList, sha256Hex } from "../src/lib/fingerprint.mjs";
 import { collector, csvRows, fromTca, importShareChat, importTca } from "./import-sources.mjs";
 import { FAMILIES, familyOf } from "../src/lib/families.mjs";
 
@@ -77,7 +78,7 @@ async function main() {
   const used = await extraSources(r => pool.add(r));
 
   const seen = new Set(), checksums = {}, shards = {}, models = {}, languages = {};
-  const all = [], seo = [];
+  const all = [], seo = [], prints = [];
   const write = async (name, data) => {
     await writeFile(path.join(assetsRoot, name), data);
     checksums[name] = sha256(data);
@@ -92,9 +93,11 @@ async function main() {
       if (!clean.messages.length || seen.has(print)) continue;
       seen.add(print);
       clean.id = String(clean.id);
+      clean.content_hash = await contentHash(clean.messages);
       rows.push(clean);
     }
     if (!rows.length) continue;
+    prints.push(...rows.map(r => ({ id: r.id, content_hash: r.content_hash })));
     rows.sort((a, b) => b.quality_score - a.quality_score);
     const documents = [];
     for (let i = 0; i * SHARD < rows.length; i++) {
@@ -118,7 +121,12 @@ async function main() {
     titles.add(d.title); perModel[d.model] = (perModel[d.model] || 0) + 1; return true;
   }).slice(0, 18);
 
+  // Anyone can check the version: sha256sum fingerprints.txt
+  const list = fingerprintList(prints), corpusVersion = await sha256Hex(list);
+  await writeFile(path.join(archiveRoot, "fingerprints.txt"), list);
+
   const manifest = {
+    corpus_version: corpusVersion,
     schema_version: "2.0.0", status: all.length ? "available" : "no-release", generated_at: new Date().toISOString(), release_tag: tag,
     assets: { shards }, checksums, models, featured, languages,
     conversation_count: all.length, message_count: all.reduce((s, d) => s + d.message_count, 0),
@@ -127,7 +135,7 @@ async function main() {
   await writeFile(path.join(archiveRoot, "manifest.json"), JSON.stringify(manifest));
   await mkdir(path.join(webRoot, ".cache"), { recursive: true });
   await writeFile(path.join(webRoot, ".cache", "seo.json"), JSON.stringify(seo));
-  console.log(`ARCHIVE: conversations=${all.length}; models=${JSON.stringify(Object.fromEntries(Object.entries(models).map(([k, v]) => [k, v.count])))}; sources=${JSON.stringify([tag, ...used])}`);
+  console.log(`ARCHIVE: version=${corpusVersion.slice(0, 12)}; conversations=${all.length}; models=${JSON.stringify(Object.fromEntries(Object.entries(models).map(([k, v]) => [k, v.count])))}; sources=${JSON.stringify([tag, ...used])}`);
 }
 
 await main();
