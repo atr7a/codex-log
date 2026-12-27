@@ -13,7 +13,7 @@ import { FAMILIES, familyOf } from "../src/lib/families.mjs";
 const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const archiveRoot = path.join(webRoot, "public", "archive");
 const assetsRoot = path.join(archiveRoot, "assets");
-const repository = process.env.ARCHIVE_REPOSITORY || "atr7a/ai-chats-archive";
+const repository = process.env.ARCHIVE_REPOSITORY || "atr7a/codex-log";
 const base = process.env.VERCEL === "1" ? "/" : "/ai-chats-archive/";
 const PER_MODEL = Number(process.env.ARCHIVE_PER_MODEL || 2000);
 const SHARD = 200;

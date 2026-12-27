@@ -75,6 +75,7 @@ const bare = path.replace(/^\/(ar|en)\//, "/");
     <main class={chrome ? "shell page" : "full"}><slot /></main>
     {chrome && <footer class="shell footer">
       <p data-i18n="Open source and non-commercial. Every conversation carries its source and license.">Open source and non-commercial. Every conversation carries its source and license.</p>
+      <nav aria-label="Project information"><a href={base + "about/"}>About</a> · <a href={base + "privacy/"}>Privacy</a> · <a href={base + "developers/"}>Developers</a> · <a href="https://github.com/atr7a/codex-log">GitHub</a></nav>
     </footer>}
     {chrome && <nav class="bottom-nav glass">{nav.map(([key, href, label, svg]) => <a href={base + prefix + href} aria-current={active === key ? "page" : undefined}><span set:html={svg} /><em data-i18n={label}>{label}</em></a>)}</nav>}
     <dialog class="sheet" id="settings">
@@ -88,8 +89,8 @@ const bare = path.replace(/^\/(ar|en)\//, "/");
         <li><a href="https://huggingface.co/datasets/allenai/WildChat-4.8M">WildChat 4.8M</a> · ODC-BY</li>
         <li><a href="https://huggingface.co/datasets/TheChatArchive/TCA-004">TCA-004</a> · per record, non-commercial (includes LMArena, ShareChat, OASST and others)</li>
       </ul>
-      <p><a class="link" href="https://github.com/atr7a/ai-chats-archive/issues" rel="noopener" data-i18n="Removal request or report (public; no sensitive data)">Removal request or report (public; no sensitive data)</a></p>
-      <p><a class="link" href="https://github.com/atr7a/ai-chats-archive" rel="noopener" data-i18n="Source code">Source code</a></p>
+      <p><a class="link" href="https://github.com/atr7a/codex-log/issues" rel="noopener" data-i18n="Removal request or report (public; no sensitive data)">Removal request or report (public; no sensitive data)</a></p>
+      <p><a class="link" href="https://github.com/atr7a/codex-log" rel="noopener" data-i18n="Source code">Source code</a></p>
     </dialog>
     <script is:inline define:vars={{ locale }}>
       const root = document.documentElement;
