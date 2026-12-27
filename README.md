@@ -4,7 +4,7 @@
 
 # Codex log
 
-### Learn from real AI conversations — prompts, reasoning traces, fixes, code and files.
+### Learn from real AI conversations — prompts, model responses, fixes, code and files.
 
 **A public, read-only archive of real conversations with ChatGPT, Claude, Gemini, DeepSeek, Grok and other AI systems. Explore searchable transcripts, compare model outputs, inspect project workflows, and follow source attribution.**
 
