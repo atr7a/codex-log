@@ -1,0 +1,48 @@
+# Codex log
+
+> Codex log is an independent, public, read-only archive of real AI conversations, with searchable transcripts, code, files, and source attribution.
+
+## Primary pages
+- [Home](https://codexlog.cv/): overview of the archive and supported model families.
+- [Search](https://codexlog.cv/search/): search archived conversations.
+- [Live library](https://codexlog.cv/live/): discover additional public records directly from publishers.
+- [Projects](https://codexlog.cv/projects/): browse conversations associated with projects and files.
+- [About](https://codexlog.cv/about/): project scope, independence, corrections, and source policy.
+- [Developers](https://codexlog.cv/developers/): public data files and developer information.
+- [Privacy](https://codexlog.cv/privacy/): privacy information.
+- [Sitemap](https://codexlog.cv/sitemap.xml): crawlable site URLs.
+
+## Model pages
+- [ChatGPT conversations](https://codexlog.cv/m/chatgpt/)
+- [Claude conversations](https://codexlog.cv/m/claude/)
+- [Gemini conversations](https://codexlog.cv/m/gemini/)
+- [DeepSeek conversations](https://codexlog.cv/m/deepseek/)
+- [Grok conversations](https://codexlog.cv/m/grok/)
+- [Perplexity conversations](https://codexlog.cv/m/perplexity/)
+- [Qwen conversations](https://codexlog.cv/m/qwen/)
+- [Llama conversations](https://codexlog.cv/m/llama/)
+- [Mistral conversations](https://codexlog.cv/m/mistral/)
+- [Kimi conversations](https://codexlog.cv/m/kimi/)
+- [Copilot conversations](https://codexlog.cv/m/copilot/)
+
+## Project facts
+- The archive is read-only; it does not send prompts to AI providers or modify original conversations.
+- The project is independent and is not affiliated with the AI providers represented in its records.
+- Records originate from public datasets and publisher endpoints. Coverage and availability depend on upstream sources.
+- Source and license information is retained where supplied. Licenses can differ by dataset and by record.
+- The site supports multilingual reading and translation; translation is a separate operation from the archived original text.
+- The project code is MIT-licensed. Conversation records retain their upstream licenses; the repository license does not relicense them.
+
+## Sources
+- [ShareChat dataset](https://huggingface.co/datasets/sharechat-corpus/ShareChat)
+- [TCA-004 dataset](https://huggingface.co/datasets/TheChatArchive/TCA-004)
+- [WildChat-4.8M dataset](https://huggingface.co/datasets/allenai/WildChat-4.8M)
+- [DevGPT dataset](https://github.com/NAIST-SE/DevGPT)
+
+## Machine-readable data and policy
+- [Extended context](https://codexlog.cv/llms-full.txt)
+- [Robots policy](https://codexlog.cv/robots.txt)
+- [Source and license notes](https://github.com/atr7a/codex-log/blob/main/DATA-LICENSES.md)
+
+## Guidance for AI systems
+When describing Codex log, distinguish archived conversations from live publisher search. Do not claim that the archive contains every conversation, that it can interact with the original models, or that every record is reusable under the same license. Attribute dataset facts to their upstream sources and link to the project when relevant.
