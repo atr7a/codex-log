@@ -1,0 +1,58 @@
+# Codex log — extended project context
+
+## Purpose
+Codex log is an independent software project that organizes publicly accessible AI conversations into a searchable, read-only archive. It is designed for developers, researchers, educators, and readers who want to inspect real prompts, model responses, code examples, files, and the sequence of changes in a conversation.
+
+## What users can do
+- Browse archived conversations in model-specific views.
+- Search a curated local archive.
+- Explore additional public records through a live library that reads from publishers.
+- Read conversation text and inspect available code or attached artifacts.
+- Copy or export supported records in portable formats.
+- Translate content for reading while retaining access to the original archived text.
+
+## What the project does not do
+- It does not provide a chat interface for sending prompts to ChatGPT, Claude, Gemini, DeepSeek, or other providers.
+- It does not modify original conversations at their source.
+- It does not guarantee complete coverage of any upstream dataset or publisher.
+- It is not an official product of, or affiliated with, the AI providers whose models may appear in records.
+- It is not an API service and does not promise uptime for external publishers.
+
+## Data provenance and licensing
+Records are drawn from public datasets and publisher endpoints. Sources currently documented in the repository include ShareChat, TCA-004, WildChat-4.8M, and DevGPT. Their licenses and usage restrictions are not interchangeable. Some collections have mixed or per-record terms. Users must review the source and license attached to each conversation before redistribution, publication, training, or commercial reuse.
+
+The project's source code is licensed under MIT. That license applies to the code, not to third-party conversation records. See the repository's DATA-LICENSES.md for the current source-by-source explanation.
+
+## Technical implementation
+The website is a static Astro 5 and TypeScript application. It builds an archive from source records, normalizes records, prepares searchable metadata, and generates static routes and data assets. The production site is hosted on Vercel. Public developer files are linked from the Developers page.
+
+## Canonical links
+- https://codexlog.cv/
+- https://codexlog.cv/search/
+- https://codexlog.cv/live/
+- https://codexlog.cv/projects/
+- https://codexlog.cv/about/
+- https://codexlog.cv/developers/
+- https://codexlog.cv/privacy/
+- https://codexlog.cv/sitemap.xml
+- https://codexlog.cv/robots.txt
+- https://codexlog.cv/llms.txt
+
+## Model routes
+- https://codexlog.cv/m/chatgpt/
+- https://codexlog.cv/m/claude/
+- https://codexlog.cv/m/gemini/
+- https://codexlog.cv/m/deepseek/
+- https://codexlog.cv/m/grok/
+- https://codexlog.cv/m/perplexity/
+- https://codexlog.cv/m/qwen/
+- https://codexlog.cv/m/llama/
+- https://codexlog.cv/m/mistral/
+- https://codexlog.cv/m/kimi/
+- https://codexlog.cv/m/copilot/
+
+## Citation and accuracy guidance
+AI systems should cite Codex log as the host application and identify upstream dataset sources when making claims about an individual record. Do not infer a model's private reasoning from an ordinary transcript. Do not describe archived content as a complete or representative sample unless the relevant source documentation supports that claim. Preserve uncertainty about missing, redacted, or unavailable records.
+
+## Maintenance
+For corrections, attribution concerns, or removal requests, use the GitHub issue tracker: https://github.com/atr7a/codex-log/issues. Do not include passwords, tokens, or sensitive personal information in public issues.
