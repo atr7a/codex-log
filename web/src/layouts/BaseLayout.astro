@@ -45,7 +45,7 @@ const bare = path.replace(/^\/(ar|en)\//, "/");
     <link rel="icon" href={base + "favicon.svg"} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={base + "icon-192.png"} />
     <link rel="manifest" href={base + "app.webmanifest"} />
-    <script type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "Codex log", alternateName: ["CodexLog", "codexlog", "codexlog.cv"], url: origin + "/", publisher: { "@type": "Organization", name: "Codex log", url: origin + "/", logo: origin + "/icon-512.png", sameAs: ["https://github.com/atr7a/ai-chats-archive"] }, potentialAction: { "@type": "SearchAction", target: origin + "/search/?q={query}", "query-input": "required name=query" } })} />
+    <script type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "Codex log", alternateName: ["CodexLog", "codexlog", "codexlog.cv"], url: origin + "/", publisher: { "@type": "Organization", name: "Codex log", url: origin + "/", logo: origin + "/icon-512.png", sameAs: ["https://github.com/atr7a/codex-log"] }, potentialAction: { "@type": "SearchAction", target: origin + "/search/?q={query}", "query-input": "required name=query" } })} />
     <script is:inline define:vars={{ locale, prefixed: prefix !== "" }}>
       try {
         const root = document.documentElement;
