@@ -18,6 +18,9 @@ const base = process.env.VERCEL === "1" ? "/" : "/ai-chats-archive/";
 const PER_MODEL = Number(process.env.ARCHIVE_PER_MODEL || 2000);
 const SHARD = 200;
 const PAGES = 250; // conversations per model that get their own page (and share preview)
+const PAGE_CHARS = 60000; // transcript text per static page
+const pagesRoot = path.join(webRoot, ".cache", "pages");
+const slugOf = id => id.replace(/[^\w-]/g, "-");
 const sha256 = data => createHash("sha256").update(data).digest("hex");
 // The home shelf changes every week: same quality pool, different order.
 const WEEK = Math.floor(Date.now() / 6048e5);
@@ -74,6 +77,8 @@ async function extraSources(add) {
 async function main() {
   await rm(archiveRoot, { recursive: true, force: true });
   await mkdir(assetsRoot, { recursive: true });
+  await rm(pagesRoot, { recursive: true, force: true });
+  await mkdir(pagesRoot, { recursive: true });
   const release = [], pool = collector(PER_MODEL);
   const tag = await fromRelease(r => release.push(r));
   const used = await extraSources(r => pool.add(r));
@@ -109,10 +114,19 @@ async function main() {
     const index = await write(`index-${family}.json.gz`, gzipSync(JSON.stringify({ documents }), { level: 9 }));
     models[family] = { count: documents.length, index };
     for (const d of documents) { languages[d.language] = (languages[d.language] || 0) + 1; all.push(d); }
-    for (const r of rows.slice(0, PAGES)) seo.push({
-      id: r.id, model: family, title: r.title, summary: r.summary, language: r.language, license: r.license, source: r.source,
-      excerpt: r.messages.slice(0, 2).map(m => ({ role: m.role, content: m.content.slice(0, 1500) }))
-    });
+    // Full text goes to one file per page, so crawlers get the transcript without running scripts.
+    for (const r of rows.slice(0, PAGES)) {
+      let room = PAGE_CHARS, truncated = false;
+      const messages = [];
+      for (const m of r.messages) {
+        const content = m.content.slice(0, room);
+        truncated ||= content.length < m.content.length;
+        if (content) messages.push({ role: m.role, content });
+        room -= content.length;
+      }
+      await writeFile(path.join(pagesRoot, `${slugOf(r.id)}.json`), JSON.stringify({ messages, truncated, source_url: r.source_url || "", license_url: r.license_url || "", content_hash: r.content_hash }));
+      seo.push({ id: r.id, model: family, title: r.title, summary: r.summary, language: r.language, license: r.license, source: r.source });
+    }
   }
 
   // A varied shelf for the home page, so it does not have to load every index.

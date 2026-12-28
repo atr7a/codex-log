@@ -1,5 +1,5 @@
 ---
-// Static, crawlable summaries of the strongest conversations.
+// Static, citable transcript: readable by search engines and AI crawlers without JavaScript.
 import fs from "node:fs";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
@@ -9,16 +9,33 @@ export function getStaticPaths() {
   return rows.map(row => ({ params: { id: row.id.replace(/[^\w-]/g, "-") }, props: { row } }));
 }
 const { row } = Astro.props;
+const { id } = Astro.params;
+const page = JSON.parse(fs.readFileSync(`.cache/pages/${id}.json`, "utf8"));
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const full = `${base}m/${row.model}/?id=${encodeURIComponent(row.id)}`;
-const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@type": "CreativeWork", name: row.title, description: row.summary, inLanguage: row.language, license: row.license, isAccessibleForFree: true }).replace(/</g, "\\u003c");
+const url = `https://codexlog.cv/c/${id}/`;
+const web = (u: string) => (/^https?:\/\//.test(u) ? u : undefined);
+const jsonLd = JSON.stringify({
+  "@context": "https://schema.org", "@type": "CreativeWork", "@id": url, url, name: row.title, headline: row.title.slice(0, 110),
+  description: row.summary, inLanguage: row.language, license: web(page.license_url) || row.license, isBasedOn: web(page.source_url),
+  identifier: page.content_hash && { "@type": "PropertyValue", propertyID: "sha256", value: page.content_hash },
+  isAccessibleForFree: true, isPartOf: { "@type": "WebSite", name: "Codex log", url: "https://codexlog.cv/" }
+}).replace(/</g, "\\u003c");
 ---
 <BaseLayout title={`${row.title} — Codex log`} description={row.summary.slice(0, 155)} locale="en" active="search" image={`og/${row.model}.jpg`}>
   <article class="static-chat">
+    <p><a href={`${base}archive/${row.model}/`}>Archive · {row.model}</a></p>
     <h1 dir="auto">{row.title}</h1>
     <p class="count">{row.source} · {row.license}</p>
-    {row.excerpt.map((m: any) => <section class="glass"><h2>{m.role === "user" ? "User" : "Assistant"}</h2><p dir="auto">{m.content}</p></section>)}
     <a class="btn primary" href={full} data-i18n="Open the full conversation">Open the full conversation</a>
+    {page.messages.map((m: any) => <section class="glass"><h2>{m.role === "user" ? "User" : "AI assistant"}</h2><p dir="auto" class="raw">{m.content}</p></section>)}
+    {page.truncated && <p>This page is shortened. The full conversation opens with the button above.</p>}
+    <section class="glass" lang="en" dir="ltr">
+      <h2>Cite this conversation</h2>
+      <p class="raw">"{row.title}". Codex log, {url} (source: {row.source}, license: {row.license}{page.content_hash && `, SHA-256 ${page.content_hash}`}).</p>
+      {web(page.source_url) && <p><a href={page.source_url} rel="nofollow noopener">Original source</a></p>}
+      <p>This is a record of what a person asked and what an AI model answered. The answers are not verified and may be wrong.</p>
+    </section>
   </article>
   <script type="application/ld+json" set:html={jsonLd} />
 </BaseLayout>
