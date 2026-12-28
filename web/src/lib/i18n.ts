@@ -100,13 +100,6 @@ Collections|مجموعات|Collections|Colecciones|Sammlungen|Koleksiyonlar|По
 Built with files|مشاريع بملفات|Projets avec fichiers|Proyectos con archivos|Projekte mit Dateien|Dosyalı projeler|Проекты с файлами|带文件的项目
 Longest conversations|أطول المحادثات|Conversations les plus longues|Conversaciones más largas|Längste Gespräche|En uzun sohbetler|Самые длинные беседы|最长对话
 Open the full conversation|افتح المحادثة كاملة|Ouvrir la conversation complète|Abrir la conversación completa|Ganzes Gespräch öffnen|Sohbetin tamamını aç|Открыть всю беседу|打开完整对话
-A galaxy of real conversations with AI|مجرة من المحادثات الحقيقية مع الذكاء الاصطناعي|Une galaxie de vraies conversations avec l’IA|Una galaxia de conversaciones reales con IA|Eine Galaxie echter Gespräche mit KI|Yapay zekâyla gerçek sohbetlerden bir galaksi|Галактика настоящих бесед с ИИ|真实 AI 对话的星系
-Gravity|الجاذبية|Gravité|Gravedad|Schwerkraft|Yerçekimi|Гравитация|重力
-Orbit|المدار|Orbite|Órbita|Umlaufbahn|Yörünge|Орбита|轨道
-Meteor shower|زخة نيازك|Pluie de météores|Lluvia de meteoros|Meteorschauer|Meteor yağmuru|Метеорный дождь|流星雨
-Enter the archive|ادخل الأرشيف|Entrer dans l’archive|Entrar al archivo|Zum Archiv|Arşive gir|Войти в архив|进入档案
-Throw a model · tap space for a meteor|ارمِ نموذجاً · المس الفضاء لإطلاق نيزك|Lancez un modèle · touchez l’espace pour un météore|Lanza un modelo · toca el espacio para un meteoro|Modell werfen · ins All tippen für einen Meteor|Bir modeli fırlat · meteor için boşluğa dokun|Бросьте модель · коснитесь космоса для метеора|拖动模型 · 点击空白处发射流星
-Read the conversation|اقرأ المحادثة|Lire la conversation|Leer la conversación|Gespräch lesen|Sohbeti oku|Читать беседу|阅读对话
 Back|رجوع|Retour|Volver|Zurück|Geri|Назад|返回`;
 const dict = new Map(TABLE.trim().split("\n").map(line => { const [en, ...rest] = line.split("|"); return [en, rest]; }));
 

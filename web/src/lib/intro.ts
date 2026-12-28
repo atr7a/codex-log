@@ -1,8 +1,7 @@
 // The welcome screen: a small galaxy with model marks, planets and meteors.
 // Loaded only when shown. Every gradient is painted once, so a frame is just drawImage calls.
 import { base, loadManifest, loadModel } from "./archive";
-import { h, icon, models, store } from "./ui";
-
+import { h, models, store } from "./ui";
 
 export const INTRO_SEEN = "oa-intro-seen";
 const MODE = "oa-intro-mode";
@@ -11,7 +10,7 @@ const TINT: Record<string, string> = { chatgpt: "#19c59f", grok: "#dfe3ea", qwen
 const TAU = Math.PI * 2;
 const R = (a: number, b: number) => a + Math.random() * (b - a);
 
-interface Body { x: number; y: number; vx: number; vy: number; r: number; orbitA?: number; orbitR?: number; orbitW?: number; orbitPhase?: number }
+interface Body { x: number; y: number; vx: number; vy: number; r: number }
 interface Mark extends Body { id: string; name: string; color: string; src: string; spin: number; flash: number; sprite?: HTMLCanvasElement }
 interface Rock extends Body { a: number; w: number; sprite: HTMLCanvasElement }
 
@@ -26,7 +25,7 @@ function galaxy(size: number) {
   const [c, g] = sheet(size), m = size / 2;
   halo(g, m, m, m * .55, "rgba(150,110,255,.42)");
   g.globalCompositeOperation = "lighter";
-  for (let i = 0; i < 2200; i++) {
+  for (let i = 0; i < 7000; i++) {
     const d = Math.pow(Math.random(), .75), a = (i % 4) * TAU / 4 + d * 5.2 + R(-.45, .45) * (1.1 - d), r = d * m * .96;
     const hue = d < .25 ? 38 : Math.random() < .5 ? 215 : 275, x = m + Math.cos(a) * r, y = m + Math.sin(a) * r;
     g.fillStyle = `hsla(${hue},90%,${R(62, 88)}%,${R(.3, 1) * (1.1 - d)})`;
@@ -60,24 +59,6 @@ function globe(r: number, lit: string, dim: string, ring: boolean) {
   if (ring) { g.strokeStyle = lit + "aa"; g.lineWidth = 3; g.beginPath(); g.ellipse(m, m, r * 3.7, r, 1.2, -.35, Math.PI + .35); g.stroke(); }
   return c;
 }
-function earthGlobe(r: number) {
-  const [c, g] = sheet(r * 8), m = r * 4;
-  g.save();
-  g.beginPath(); g.arc(m, m, r * 2, 0, TAU); g.clip();
-  const ocean = g.createRadialGradient(m - r * .7, m - r * .8, 1, m, m, r * 2.4);
-  ocean.addColorStop(0, "#9cecff"); ocean.addColorStop(.35, "#168bd0"); ocean.addColorStop(.78, "#07518e"); ocean.addColorStop(1, "#06142d");
-  g.fillStyle = ocean; g.fillRect(0, 0, r * 8, r * 8);
-  g.fillStyle = "#62c66b"; g.strokeStyle = "#b3ef9a"; g.lineWidth = Math.max(1, r * .12);
-  g.beginPath();
-  g.moveTo(m-r*1.55,m-r*.85); g.lineTo(m-r*.95,m-r*1.45); g.lineTo(m-r*.25,m-r*1.25); g.lineTo(m-r*.05,m-r*.75); g.lineTo(m-r*.55,m-r*.35); g.lineTo(m-r*.35,m+.05*r); g.lineTo(m-r*.85,m-r*.05); g.closePath(); g.fill(); g.stroke();
-  g.beginPath();
-  g.moveTo(m+r*.2,m-r*.35); g.lineTo(m+r*.85,m-r*.55); g.lineTo(m+r*1.45,m-r*.2); g.lineTo(m+r*1.15,m+r*.45); g.lineTo(m+r*.65,m+r*.35); g.lineTo(m+r*.4,m+r*1.2); g.lineTo(m-r*.05,m+r*.75); g.lineTo(m+r*.05,m+r*.2); g.closePath(); g.fill(); g.stroke();
-  g.restore();
-  const shade = g.createRadialGradient(m-r*.65,m-r*.8,1,m,m,r*2.3);
-  shade.addColorStop(0,"rgba(255,255,255,.25)"); shade.addColorStop(.55,"rgba(0,0,0,0)"); shade.addColorStop(1,"rgba(0,0,12,.72)");
-  g.fillStyle=shade; g.beginPath(); g.arc(m,m,r*2,0,TAU); g.fill();
-  return c;
-}
 function rockSprite() {
   const [c, g] = sheet(48);
   const k = g.createLinearGradient(44, 24, 4, 24); k.addColorStop(0, "#d8c4ad"); k.addColorStop(1, "#2a2230");
@@ -103,10 +84,10 @@ function iconURL(svg: string, color: string) {
 export function openIntro() {
   if (document.querySelector(".intro")) return;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cv = h("canvas", { "aria-label": "A galaxy of real conversations with AI" });
+  const cv = h("canvas", { "aria-label": "A galaxy of real conversations with AI. Tap to launch a meteor." });
   const x = cv.getContext("2d")!;
   const chat = h("div", { class: "intro-chat", hidden: true });
-  let mode = store.get<string>(MODE, "off") === "on" ? "on" : "off";
+  let mode = store.get<string>(MODE, "off") === "orbit" ? "orbit" : "off";
 
   const close = () => {
     store.set(INTRO_SEEN, 1);
@@ -117,23 +98,21 @@ export function openIntro() {
     root.remove();
   };
   const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-  const physics = h("button", { type: "button", class: "intro-physics", "aria-label": "Orbit mode", "aria-pressed": String(mode === "on"), onclick: () => { mode = mode === "on" ? "off" : "on"; store.set(MODE, mode); sync(); } }, mode.toUpperCase());
-  const sync = () => { physics.textContent = mode.toUpperCase(); physics.setAttribute("aria-pressed", String(mode === "on")); };
+  // One switch for the sun's gravity: on, the marks orbit it.
+  const orbit = h("button", { type: "button", class: "intro-switch", onclick: () => { mode = mode === "orbit" ? "off" : "orbit"; store.set(MODE, mode); sync(); if (calm) wake(4000); } });
+  const sync = () => { orbit.textContent = `Gravity orbit: ${mode === "orbit" ? "on" : "off"}`; orbit.setAttribute("aria-pressed", String(mode === "orbit")); };
   sync();
   const enter = h("button", { type: "button", class: "intro-enter", onclick: close }, "Enter the archive");
-  const root = h("div", { class: "intro", lang: "en", dir: "ltr", role: "dialog", "aria-modal": "true", "aria-label": "Codex log" }, cv,
-    h("header", {}, h("h2", { dir: "ltr" }, "Codex ", h("span", {}, "log")), h("p", {}, "Hello, we are humans.")),
+  const root = h("div", { class: "intro", role: "dialog", "aria-modal": "true", "aria-label": "Codex log", lang: "en", dir: "ltr" }, cv,
+    h("header", {}, h("h2", {}, "Codex ", h("span", {}, "log")), h("p", {}, "A galaxy of real conversations with AI")),
     chat,
-    h("footer", {},
-      h("div", { class: "intro-row" }, physics),
-      enter,
-      h("small", {}, "Drag a model · tap anywhere to launch a meteor")));
+    h("footer", {}, orbit, enter));
   document.body.append(root);
   document.documentElement.classList.add("intro-open");
   document.documentElement.classList.remove("intro-pending");
 
   /* ---------- Scene ---------- */
-  let W = 0, H = 0, sharp = Math.min(devicePixelRatio || 1, 1.25), rich = false, frame = 0;
+  let W = 0, H = 0, sharp = Math.min(devicePixelRatio || 1, 1.75), rich = true, frame = 0;
   let sun = { x: 0, y: 0, r: 20 }, back: HTMLCanvasElement;
   const rays = sunRays(), cone = shadowCone();
   const corona = disc(200, "rgba(255,190,90,.34)"), core = disc(64, "#fffbe8", "#ffae45"), rim = disc(64, "rgba(255,200,110,.9)", "rgba(255,120,40,0)");
@@ -151,60 +130,48 @@ export function openIntro() {
   const radius = Math.max(17, Math.min(26, Math.min(W, H) * .056));
   const marks: Mark[] = IDS.map((id, i) => {
     const m = models[id], a = i / IDS.length * TAU, color = TINT[id] ?? m.color;
-    const orbitR = Math.min(W, H) * R(.30, .43);
-    const mark: Mark = { id, name: m.name, color, src: iconURL(m.logo, TINT[id] ?? "#ffffff"), r: radius, x: sun.x + Math.cos(a) * orbitR, y: sun.y + Math.sin(a) * orbitR * .52, vx: 0, vy: 0, orbitA: a + R(-.2,.2), orbitR, orbitW: (Math.random() < .5 ? -1 : 1) * R(.00022,.00048), orbitPhase: R(0,TAU), spin: 0, flash: 0 };
+    const mark: Mark = { id, name: m.name, color, src: iconURL(m.logo, TINT[id] ?? "#ffffff"), r: radius, x: sun.x + Math.cos(a) * W * .34, y: sun.y + Math.sin(a) * H * .2, vx: -Math.sin(a) * .7, vy: Math.cos(a) * .7, spin: 0, flash: 0 };
     const img = new Image(); img.onload = () => { mark.sprite = markSprite(img, color.length === 7 ? color : "#8b7cff"); if (calm) draw(); }; img.src = mark.src;
     return mark;
   });
   const KINDS = [["#ffb27a", "#8a3d22"], ["#7fd8ff", "#1d4f8c"], ["#c9a6ff", "#4b2a8a"], ["#9ff0c4", "#1f6b55"], ["#ffd98a", "#8a6320"]];
-  const PLANET_NAMES = ["Mercury", "Venus", "Earth", "Mars", "Saturn"];
-  const planets = KINDS.map(([lit, dim], i) => {
-    const r = Math.round(R(7, 13));
-    return {
-      name: PLANET_NAMES[i], lit, dim, r,
-      sprite: i === 2 ? earthGlobe(r) : globe(r, lit, dim, i === 4),
-      orbit: Math.min(W,H) * (.31 + i * .055),
-      a: R(0, TAU),
-      w: (Math.random() < .5 ? -1 : 1) * R(.00035, .00075),
-      x: 0, y: 0, dead: 0
-    };
-  });
-  const newRock = (): Rock => { const a = R(0,TAU), orbitR = Math.min(W,H) * R(.34,.46); return { x: sun.x + Math.cos(a)*orbitR, y: sun.y + Math.sin(a)*orbitR*.52, vx: 0, vy: 0, r: R(5,9), a, w: R(-.002,.002), orbitA:a, orbitR, orbitW:(Math.random()<.5?-1:1)*R(.00018,.0004), orbitPhase:R(0,TAU), sprite:rockSprite() }; };
-  const rocks = Array.from({ length: 4 }, newRock);
+  const planets = KINDS.map(([lit, dim], i) => { const r = Math.round(R(7, 13)); return { lit, dim, r, sprite: globe(r, lit, dim, i === 2 || i === 4), orbit: sun.r * 2.1 + i * Math.min(W, H) * .085, a: R(0, TAU), w: .0042 / (1 + i * .45), x: 0, y: 0, dead: 0 }; });
+  const newRock = (): Rock => ({ x: R(0, W), y: R(H * .16, H * .66), vx: R(-.5, .5), vy: R(-.5, .5), r: R(5, 9), a: R(0, TAU), w: R(-.02, .02), sprite: rockSprite() });
+  const rocks = Array.from({ length: 8 }, newRock);
   const meteors: (Body & { tail: [number, number][]; life: number })[] = [];
   const bits: { x: number; y: number; vx: number; vy: number; life: number; color: string; s: number }[] = [];
   const waves: { x: number; y: number; r: number; life: number; color: string }[] = [];
-  let held: Mark | undefined, last = { x: 0, y: 0 }, moved = 0, shake = 0, clock = 0, nextMeteor = 60;
+  let held: Mark | undefined, last = { x: 0, y: 0 }, moved = 0, shake = 0, clock = 0, nextMeteor = 180;
 
   function meteor(tx = R(0, W), ty = R(H * .2, H * .7)) {
-    if (!root.isConnected || meteors.length >= 2) return;
+    if (!root.isConnected || meteors.length > 10) return;
     const fx = Math.random() < .5 ? -30 : W + 30, fy = R(-20, H * .35), d = Math.hypot(tx - fx, ty - fy) || 1, v = R(9, 13);
     meteors.push({ x: fx, y: fy, r: 4, vx: (tx - fx) / d * v, vy: (ty - fy) / d * v, tail: [], life: 220 });
   }
   function burst(px: number, py: number, color: string, n = 26, power = 5) {
-    for (let i = 0; i < n && bits.length < 48; i++) { const a = R(0, TAU), v = R(.6, power); bits.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color, s: R(1.2, 3.6) }); }
-    if (waves.length < 3) waves.push({ x: px, y: py, r: 4, life: 1, color });
+    for (let i = 0; i < n && bits.length < 220; i++) { const a = R(0, TAU), v = R(.6, power); bits.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color, s: R(1.2, 3.6) }); }
+    waves.push({ x: px, y: py, r: 4, life: 1, color });
   }
 
   /* ---------- A real question from the archive ---------- */
-  let asked = 0;
+  let asked = 0, fade = 0;
   async function talk(mark: Mark) {
     const mine = ++asked;
-    const bubble = h("div", { class: "intro-me", lang: "en", dir: "ltr" }, h("span", { class: "intro-dots" }, h("i"), h("i"), h("i")));
-    const link = h("a", { class: "intro-go", href: `${base}m/${mark.id}/` }, "Read the conversation");
+    const text = h("span", {}, "…");
+    const link = h("a", { class: "intro-go", href: `${base}m/${mark.id}/` }, "Read →");
     link.onclick = () => store.set(INTRO_SEEN, 1);
-    chat.replaceChildren(h("div", { class: "intro-who" }, h("img", { src: mark.src, alt: "" }), h("b", {}, mark.name),
-      h("button", { type: "button", "aria-label": "Close", onclick: () => { chat.hidden = true; } }, icon("x"))), bubble, link);
+    chat.replaceChildren(h("img", { src: mark.src, alt: "" }), h("div", {}, h("b", {}, mark.name), text), link);
     chat.hidden = false;
+    clearTimeout(fade); fade = window.setTimeout(() => { chat.hidden = true; }, 7000);
     try {
       await loadManifest();
-      const rows = (await loadModel(mark.id)).filter(d => d.language === "en");
+      const rows = (await loadModel(mark.id)).filter(d => d.language !== "ar");
       if (mine !== asked) return;
       const pick = rows[Math.floor(Math.random() * Math.min(rows.length, 250))];
-      if (!pick) { bubble.textContent = "Hello, we are humans."; return; }
-      bubble.replaceChildren(pick.title);
+      if (!pick) { text.textContent = "Real conversations"; return; }
+      text.textContent = pick.title;
       link.href = pick.page ? `${base}c/${pick.id.replace(/[^\w-]/g, "-")}/` : `${base}m/${mark.id}/?id=${encodeURIComponent(pick.id)}`;
-    } catch { if (mine === asked) bubble.replaceChildren("Could not load"); }
+    } catch { if (mine === asked) text.textContent = "Real conversations"; }
   }
 
   /* ---------- Touch ---------- */
@@ -216,10 +183,9 @@ export function openIntro() {
     moved += Math.abs(held.vx) + Math.abs(held.vy); last = p;
   };
   cv.onpointerup = () => {
-    if (held) held.orbitA = Math.atan2((held.y - sun.y) / .52, held.x - sun.x);
     if (held && moved < 9) { held.flash = 1; waves.push({ x: held.x, y: held.y, r: held.r, life: 1, color: held.color }); void talk(held); }
     else if (!held) chat.hidden = true;
-    if (moved < 9) meteor(last.x, last.y);
+    if (!held || moved < 9) meteor(last.x, last.y);
     held = undefined;
     if (calm) wake(2500);
   };
@@ -238,27 +204,30 @@ export function openIntro() {
   }
   function step(k: number) {
     clock += k;
-    if (clock >= nextMeteor) {
-      nextMeteor += 60; // One random meteor per second.
-      meteor();
-    }
+    if (clock > nextMeteor) { nextMeteor = clock + R(720, 1080); meteor(); if (Math.random() < .5) setTimeout(() => meteor(), 250); }
     const top = H * .16, floor = H - 185;
-    for (let i = 0; i < planets.length; i++) {
-      const p = planets[i];
-      if (p.dead > 0) { p.dead -= k; if (p.dead <= 0) burst(p.x, p.y, p.lit, 5, 1.5); }
-      p.orbit = Math.min(W,H) * (mode === "on" ? .105 + i * .038 : .30 + i * .052);
-      p.a += p.w * k; p.x = sun.x + Math.cos(p.a) * p.orbit; p.y = sun.y + Math.sin(p.a) * p.orbit * .52;
+    for (const p of planets) {
+      if (p.dead > 0) { p.dead -= k; if (p.dead <= 0) burst(p.x, p.y, p.lit, 14, 2); }
+      p.a += p.w * k; p.x = sun.x + Math.cos(p.a) * p.orbit; p.y = sun.y + Math.sin(p.a) * p.orbit * .55;
     }
     for (const o of [...marks, ...rocks] as Body[]) {
       if (o === held) continue;
-      const unit = (o.orbitPhase! / TAU);
-      const target = Math.min(W,H) * (mode === "on" ? .14 + unit * .15 : .30 + unit * .14);
-      o.orbitR! += (target - o.orbitR!) * Math.min(1,.012*k);
-      o.orbitA! += o.orbitW! * k;
-      const wobble = Math.sin(clock*.001 + o.orbitPhase!) * (mode === "off" ? 5 : 2);
-      const radiusNow = o.orbitR! + wobble;
-      o.x = sun.x + Math.cos(o.orbitA!) * radiusNow;
-      o.y = sun.y + Math.sin(o.orbitA!) * radiusNow * .52;
+      const dx = sun.x - o.x, dy = sun.y - o.y, d = Math.hypot(dx, dy) || 1;
+      if (mode === "orbit") { o.vx += (dx / d * .11 - dy / d * .05) * k; o.vy += (dy / d * .11 + dx / d * .05) * k; }
+      const drag = Math.pow(mode === "orbit" ? .985 : .995, k); o.vx *= drag; o.vy *= drag;
+      if (mode === "off" && Math.hypot(o.vx, o.vy) < .45) { o.vx += R(-.06, .06); o.vy += R(-.06, .06); }
+      if (d < sun.r + o.r) { const push = (sun.r + o.r - d) * .12; o.vx -= dx / d * push; o.vy -= dy / d * push; }
+      o.x += o.vx * k; o.y += o.vy * k;
+      if (o.x < o.r) { o.x = o.r; o.vx = Math.abs(o.vx) * .82; }
+      if (o.x > W - o.r) { o.x = W - o.r; o.vx = -Math.abs(o.vx) * .82; }
+      if (o.y < top) { o.y = top; o.vy = Math.abs(o.vy) * .82; }
+      if (o.y > floor) { o.y = floor; o.vy = -Math.abs(o.vy) * .82; }
+    }
+    for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) bounce(marks[i], marks[j], 1, 1);
+    for (const rock of rocks) { rock.a += rock.w * k; for (const o of marks) bounce(o, rock, 4, 1); }
+    for (const p of planets) if (p.dead <= 0) for (const o of marks) {
+      const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy) || 1, over = o.r + p.r - d;
+      if (over > 0 && o !== held) { o.x += dx / d * over; o.y += dy / d * over; o.vx += dx / d * .8; o.vy += dy / d * .8; }
     }
     for (let i = meteors.length - 1; i >= 0; i--) {
       const m = meteors[i];
@@ -297,12 +266,8 @@ export function openIntro() {
     if (rich) for (const o of [...planets.filter(p => p.dead <= 0), ...marks]) turned(cone, o.x, o.y, toSun(o) + Math.PI, o.r * 5, o.r * 3, 0);
     x.drawImage(rim, sun.x - sun.r * 1.7, sun.y - sun.r * 1.7, sun.r * 3.4, sun.r * 3.4);
     x.drawImage(core, sun.x - sun.r, sun.y - sun.r, sun.r * 2, sun.r * 2);
-    for (const p of planets) if (p.dead <= 0) {
-      turned(p.sprite, p.x, p.y, toSun(p), p.r * 4);
-      x.font = "600 9px Inter,system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "top"; x.fillStyle = "#dfe7ff";
-      x.fillText(p.name, p.x, p.y + p.r * 2 + 3);
-    }
-    for (const rock of rocks) turned(rock.sprite, rock.x, rock.y, rock.orbitA ?? 0, rock.r * 2.4);
+    for (const p of planets) if (p.dead <= 0) turned(p.sprite, p.x, p.y, toSun(p), p.r * 4);
+    for (const rock of rocks) turned(rock.sprite, rock.x, rock.y, rock.a, rock.r * 2.4);
     for (const o of marks) {
       if (o.sprite) turned(o.sprite, o.x, o.y, o.spin, o.r * 3.84 * (1 + o.flash * .2));
       const a = toSun(o);
@@ -327,12 +292,15 @@ export function openIntro() {
   }
 
   /* ---------- Loop: motion follows real time, and effects are dropped on slow phones ---------- */
-  let before = 0, until = 0, lastPaint = 0;
+  let before = 0, slow = 0, count = 0, until = 0;
   function loop(now: number) {
-    if (now - lastPaint < 33) { frame = requestAnimationFrame(loop); return; }
-    const ms = before ? Math.min(66, now - before) : 33;
-    before = now; lastPaint = now;
+    const ms = before ? Math.min(50, now - before) : 16.7;
+    before = now;
     step(ms / 16.67); draw();
+    if (rich && count++ > 30) {
+      slow += ((ms > 24 ? 1 : 0) - slow) * .03;
+      if (slow > .35) { rich = false; sharp = 1; size(); }
+    }
     frame = !calm || held || now < until ? requestAnimationFrame(loop) : 0;
   }
   // With reduced motion the scene stays still until the visitor touches it.
