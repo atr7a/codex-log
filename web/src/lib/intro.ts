@@ -168,7 +168,7 @@ export function openIntro() {
     chat.hidden = false;
     try {
       await loadManifest();
-      const rows = (await loadModel(mark.id));
+      const rows = (await loadModel(mark.id)).filter(d => d.language !== "ar");
       if (mine !== asked) return;
       const pick = rows[Math.floor(Math.random() * Math.min(rows.length, 250))];
       if (!pick) { bubble.remove(); return; }
