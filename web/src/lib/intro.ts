@@ -144,10 +144,10 @@ export function openIntro() {
   const meteors: (Body & { tail: [number, number][]; life: number })[] = [];
   const bits: { x: number; y: number; vx: number; vy: number; life: number; color: string; s: number }[] = [];
   const waves: { x: number; y: number; r: number; life: number; color: string }[] = [];
-  let held: Mark | undefined, last = { x: 0, y: 0 }, moved = 0, shake = 0, clock = 0, nextMeteor = R(900, 1800);
+  let held: Mark | undefined, last = { x: 0, y: 0 }, moved = 0, shake = 0, clock = 0, nextMeteor = 15;
 
   function meteor(tx = R(0, W), ty = R(H * .2, H * .7)) {
-    if (!root.isConnected || meteors.length > 10) return;
+    if (!root.isConnected || meteors.length > 24) return;
     const fx = Math.random() < .5 ? -30 : W + 30, fy = R(-20, H * .35), d = Math.hypot(tx - fx, ty - fy) || 1, v = R(9, 13);
     meteors.push({ x: fx, y: fy, r: 4, vx: (tx - fx) / d * v, vy: (ty - fy) / d * v, tail: [], life: 220 });
   }
@@ -207,7 +207,11 @@ export function openIntro() {
   }
   function step(k: number) {
     clock += k;
-    if (clock > nextMeteor) { nextMeteor = clock + R(900, 1800); meteor(); }
+    if (clock >= nextMeteor) {
+      nextMeteor += 15; // 0.25 seconds at the 60 Hz simulation step.
+      const count = Math.random() < .5 ? 1 : 2;
+      for (let i = 0; i < count; i++) meteor();
+    }
     const top = H * .16, floor = H - 185;
     for (const p of planets) {
       if (p.dead > 0) { p.dead -= k; if (p.dead <= 0) burst(p.x, p.y, p.lit, 14, 2); }
