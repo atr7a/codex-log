@@ -106,7 +106,7 @@ export function openIntro() {
   const cv = h("canvas", { "aria-label": "A galaxy of real conversations with AI" });
   const x = cv.getContext("2d")!;
   const chat = h("div", { class: "intro-chat", hidden: true });
-  let mode = store.get<string>(MODE, "float") === "float" ? "float" : "gravity-orbit";
+  let mode = store.get<string>(MODE, "orbit") === "gravity" || store.get<string>(MODE, "orbit") === "gravity-orbit" ? "gravity" : "orbit";
 
   const close = () => {
     store.set(INTRO_SEEN, 1);
@@ -117,8 +117,8 @@ export function openIntro() {
     root.remove();
   };
   const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-  const physics = h("button", { type: "button", class: "intro-physics", "aria-pressed": String(mode !== "float"), onclick: () => { mode = mode === "float" ? "gravity-orbit" : "float"; store.set(MODE, mode); sync(); } }, "Gravity + Orbit · OFF");
-  const sync = () => { physics.setAttribute("aria-pressed", String(mode !== "float")); physics.textContent = mode === "float" ? "Gravity + Orbit · OFF" : "Gravity + Orbit · ON"; };
+  const physics = h("button", { type: "button", class: "intro-physics", "aria-label": "Gravity", "aria-pressed": String(mode === "gravity"), onclick: () => { mode = mode === "gravity" ? "orbit" : "gravity"; store.set(MODE, mode); sync(); } }, "Gravity");
+  const sync = () => { physics.setAttribute("aria-pressed", String(mode === "gravity")); };
   sync();
   const enter = h("button", { type: "button", class: "intro-enter", onclick: close }, "Enter the archive");
   const root = h("div", { class: "intro", lang: "en", dir: "ltr", role: "dialog", "aria-modal": "true", "aria-label": "Codex log" }, cv,
@@ -173,10 +173,10 @@ export function openIntro() {
   const meteors: (Body & { tail: [number, number][]; life: number })[] = [];
   const bits: { x: number; y: number; vx: number; vy: number; life: number; color: string; s: number }[] = [];
   const waves: { x: number; y: number; r: number; life: number; color: string }[] = [];
-  let held: Mark | undefined, last = { x: 0, y: 0 }, moved = 0, shake = 0, clock = 0, nextMeteor = 15;
+  let held: Mark | undefined, last = { x: 0, y: 0 }, moved = 0, shake = 0, clock = 0, nextMeteor = 60;
 
   function meteor(tx = R(0, W), ty = R(H * .2, H * .7)) {
-    if (!root.isConnected || meteors.length > 24) return;
+    if (!root.isConnected || meteors.length >= 5) return;
     const fx = Math.random() < .5 ? -30 : W + 30, fy = R(-20, H * .35), d = Math.hypot(tx - fx, ty - fy) || 1, v = R(9, 13);
     meteors.push({ x: fx, y: fy, r: 4, vx: (tx - fx) / d * v, vy: (ty - fy) / d * v, tail: [], life: 220 });
   }
@@ -237,7 +237,7 @@ export function openIntro() {
   function step(k: number) {
     clock += k;
     if (clock >= nextMeteor) {
-      nextMeteor += 15; // 0.25 seconds at the 60 Hz simulation step.
+      nextMeteor += 60; // One interval per second at 60 simulation frames per second.
       const count = Math.random() < .5 ? 1 : 2;
       for (let i = 0; i < count; i++) meteor();
     }
@@ -249,16 +249,16 @@ export function openIntro() {
     for (const o of [...marks, ...rocks] as Body[]) {
       if (o === held) continue;
       const dx = sun.x - o.x, dy = sun.y - o.y, d = Math.hypot(dx, dy) || 1;
-      if (mode === "orbit" || mode === "gravity-orbit") { o.vx += (dx / d * .11 - dy / d * .05) * k; o.vy += (dy / d * .11 + dx / d * .05) * k; }
-      if (mode === "gravity" || mode === "gravity-orbit") o.vy += .34 * k;
-      const drag = Math.pow(mode === "orbit" || mode === "gravity-orbit" ? .985 : .995, k); o.vx *= drag; o.vy *= drag;
+      if (mode === "orbit") { o.vx += (dx / d * .11 - dy / d * .05) * k; o.vy += (dy / d * .11 + dx / d * .05) * k; }
+      if (mode === "gravity") o.vy += .34 * k;
+      const drag = Math.pow(mode === "orbit" ? .985 : .995, k); o.vx *= drag; o.vy *= drag;
       if (mode === "float" && Math.hypot(o.vx, o.vy) < .45) { o.vx += R(-.06, .06); o.vy += R(-.06, .06); }
       if (d < sun.r + o.r) { const push = (sun.r + o.r - d) * .12; o.vx -= dx / d * push; o.vy -= dy / d * push; }
       o.x += o.vx * k; o.y += o.vy * k;
       if (o.x < o.r) { o.x = o.r; o.vx = Math.abs(o.vx) * .82; }
       if (o.x > W - o.r) { o.x = W - o.r; o.vx = -Math.abs(o.vx) * .82; }
       if (o.y < top) { o.y = top; o.vy = Math.abs(o.vy) * .82; }
-      if (o.y > floor) { o.y = floor; o.vy = -Math.abs(o.vy) * (mode === "gravity" || mode === "gravity-orbit" ? .68 : .82); o.vx *= .985; }
+      if (o.y > floor) { o.y = floor; o.vy = -Math.abs(o.vy) * (mode === "gravity" ? .68 : .82); o.vx *= .985; }
     }
     for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) bounce(marks[i], marks[j], 1, 1);
     for (const rock of rocks) { rock.a += rock.w * k; for (const o of marks) bounce(o, rock, 4, 1); }
