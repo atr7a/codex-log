@@ -121,7 +121,7 @@ export function openIntro() {
   const sync = () => { physics.setAttribute("aria-pressed", String(mode !== "float")); physics.textContent = mode === "float" ? "Gravity + Orbit · OFF" : "Gravity + Orbit · ON"; };
   sync();
   const enter = h("button", { type: "button", class: "intro-enter", onclick: close }, "Enter the archive");
-  const root = h("div", { class: "intro", role: "dialog", "aria-modal": "true", "aria-label": "Codex log" }, cv,
+  const root = h("div", { class: "intro", lang: "en", dir: "ltr", role: "dialog", "aria-modal": "true", "aria-label": "Codex log" }, cv,
     h("header", {}, h("h2", { dir: "ltr" }, "Codex ", h("span", {}, "log")), h("p", {}, "Hello, we are humans.")),
     chat,
     h("footer", {},
@@ -189,7 +189,7 @@ export function openIntro() {
   let asked = 0;
   async function talk(mark: Mark) {
     const mine = ++asked;
-    const bubble = h("div", { class: "intro-me", dir: "auto" }, h("span", { class: "intro-dots" }, h("i"), h("i"), h("i")));
+    const bubble = h("div", { class: "intro-me", lang: "en", dir: "ltr" }, h("span", { class: "intro-dots" }, h("i"), h("i"), h("i")));
     const link = h("a", { class: "intro-go", href: `${base}m/${mark.id}/` }, "Read the conversation");
     link.onclick = () => store.set(INTRO_SEEN, 1);
     chat.replaceChildren(h("div", { class: "intro-who" }, h("img", { src: mark.src, alt: "" }), h("b", {}, mark.name),
@@ -197,10 +197,10 @@ export function openIntro() {
     chat.hidden = false;
     try {
       await loadManifest();
-      const rows = (await loadModel(mark.id)).filter(d => d.language !== "ar");
+      const rows = (await loadModel(mark.id)).filter(d => d.language === "en");
       if (mine !== asked) return;
       const pick = rows[Math.floor(Math.random() * Math.min(rows.length, 250))];
-      if (!pick) { bubble.remove(); return; }
+      if (!pick) { bubble.textContent = "Hello, we are humans."; return; }
       bubble.replaceChildren(pick.title);
       link.href = pick.page ? `${base}c/${pick.id.replace(/[^\w-]/g, "-")}/` : `${base}m/${mark.id}/?id=${encodeURIComponent(pick.id)}`;
     } catch { if (mine === asked) bubble.replaceChildren("Could not load"); }
