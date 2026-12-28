@@ -188,7 +188,7 @@ export function openIntro() {
   cv.onpointerup = () => {
     if (held && moved < 9) { held.flash = 1; waves.push({ x: held.x, y: held.y, r: held.r, life: 1, color: held.color }); void talk(held); }
     else if (!held) chat.hidden = true;
-    meteor(last.x, last.y);
+    if (moved < 9) meteor(last.x, last.y);
     held = undefined;
     if (calm) wake(2500);
   };
