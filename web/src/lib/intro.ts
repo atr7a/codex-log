@@ -216,6 +216,7 @@ export function openIntro() {
     moved += Math.abs(held.vx) + Math.abs(held.vy); last = p;
   };
   cv.onpointerup = () => {
+    if (held) held.orbitA = Math.atan2((held.y - sun.y) / .52, held.x - sun.x);
     if (held && moved < 9) { held.flash = 1; waves.push({ x: held.x, y: held.y, r: held.r, life: 1, color: held.color }); void talk(held); }
     else if (!held) chat.hidden = true;
     if (moved < 9) meteor(last.x, last.y);
@@ -239,6 +240,7 @@ export function openIntro() {
     clock += k;
     if (clock >= nextMeteor) {
       nextMeteor += 60; // One random meteor per second.
+      meteor();
     }
     const top = H * .16, floor = H - 185;
     for (let i = 0; i < planets.length; i++) {
