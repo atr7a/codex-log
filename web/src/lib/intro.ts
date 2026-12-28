@@ -60,6 +60,24 @@ function globe(r: number, lit: string, dim: string, ring: boolean) {
   if (ring) { g.strokeStyle = lit + "aa"; g.lineWidth = 3; g.beginPath(); g.ellipse(m, m, r * 3.7, r, 1.2, -.35, Math.PI + .35); g.stroke(); }
   return c;
 }
+function earthGlobe(r: number) {
+  const [c, g] = sheet(r * 8), m = r * 4;
+  g.save();
+  g.beginPath(); g.arc(m, m, r * 2, 0, TAU); g.clip();
+  const ocean = g.createRadialGradient(m - r * .7, m - r * .8, 1, m, m, r * 2.4);
+  ocean.addColorStop(0, "#9cecff"); ocean.addColorStop(.35, "#168bd0"); ocean.addColorStop(.78, "#07518e"); ocean.addColorStop(1, "#06142d");
+  g.fillStyle = ocean; g.fillRect(0, 0, r * 8, r * 8);
+  g.fillStyle = "#62c66b"; g.strokeStyle = "#b3ef9a"; g.lineWidth = Math.max(1, r * .12);
+  g.beginPath();
+  g.moveTo(m-r*1.55,m-r*.85); g.lineTo(m-r*.95,m-r*1.45); g.lineTo(m-r*.25,m-r*1.25); g.lineTo(m-r*.05,m-r*.75); g.lineTo(m-r*.55,m-r*.35); g.lineTo(m-r*.35,m+.05*r); g.lineTo(m-r*.85,m-r*.05); g.closePath(); g.fill(); g.stroke();
+  g.beginPath();
+  g.moveTo(m+r*.2,m-r*.35); g.lineTo(m+r*.85,m-r*.55); g.lineTo(m+r*1.45,m-r*.2); g.lineTo(m+r*1.15,m+r*.45); g.lineTo(m+r*.65,m+r*.35); g.lineTo(m+r*.4,m+r*1.2); g.lineTo(m-r*.05,m+r*.75); g.lineTo(m+r*.05,m+r*.2); g.closePath(); g.fill(); g.stroke();
+  g.restore();
+  const shade = g.createRadialGradient(m-r*.65,m-r*.8,1,m,m,r*2.3);
+  shade.addColorStop(0,"rgba(255,255,255,.25)"); shade.addColorStop(.55,"rgba(0,0,0,0)"); shade.addColorStop(1,"rgba(0,0,12,.72)");
+  g.fillStyle=shade; g.beginPath(); g.arc(m,m,r*2,0,TAU); g.fill();
+  return c;
+}
 function rockSprite() {
   const [c, g] = sheet(48);
   const k = g.createLinearGradient(44, 24, 4, 24); k.addColorStop(0, "#d8c4ad"); k.addColorStop(1, "#2a2230");
@@ -100,11 +118,11 @@ export function openIntro() {
   };
   const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
   const physics = h("button", { type: "button", class: "intro-physics", "aria-pressed": String(mode !== "float"), onclick: () => { mode = mode === "float" ? "gravity-orbit" : "float"; store.set(MODE, mode); sync(); } }, "Gravity + Orbit · OFF");
-  const sync = () => { physics.setAttribute("aria-pressed", String(mode !== "float")); physics.textContent = mode === "float" ? "Gravity · Orbit: OFF" : "Gravity + Orbit · ON"; };
+  const sync = () => { physics.setAttribute("aria-pressed", String(mode !== "float")); physics.textContent = mode === "float" ? "Gravity + Orbit · OFF" : "Gravity + Orbit · ON"; };
   sync();
   const enter = h("button", { type: "button", class: "intro-enter", onclick: close }, "Enter the archive");
   const root = h("div", { class: "intro", role: "dialog", "aria-modal": "true", "aria-label": "Codex log" }, cv,
-    h("header", {}, h("h2", { dir: "ltr" }, "Codex ", h("span", {}, "log")), h("p", {}, "A galaxy of real conversations with AI")),
+    h("header", {}, h("h2", { dir: "ltr" }, "Codex ", h("span", {}, "log")), h("p", {}, "Hello, we are humans.")),
     chat,
     h("footer", {},
       h("div", { class: "intro-row" }, physics),
@@ -138,7 +156,18 @@ export function openIntro() {
     return mark;
   });
   const KINDS = [["#ffb27a", "#8a3d22"], ["#7fd8ff", "#1d4f8c"], ["#c9a6ff", "#4b2a8a"], ["#9ff0c4", "#1f6b55"], ["#ffd98a", "#8a6320"]];
-  const planets = KINDS.map(([lit, dim], i) => { const r = Math.round(R(7, 13)); return { lit, dim, r, sprite: globe(r, lit, dim, i === 2 || i === 4), orbit: sun.r * 2.1 + i * Math.min(W, H) * .085, a: R(0, TAU), w: .0042 / (1 + i * .45), x: 0, y: 0, dead: 0 }; });
+  const PLANET_NAMES = ["Mercury", "Venus", "Earth", "Mars", "Saturn"];
+  const planets = KINDS.map(([lit, dim], i) => {
+    const r = Math.round(R(7, 13));
+    return {
+      name: PLANET_NAMES[i], lit, dim, r,
+      sprite: i === 2 ? earthGlobe(r) : globe(r, lit, dim, i === 4),
+      orbit: sun.r * 2.1 + i * Math.min(W, H) * .085,
+      a: R(0, TAU),
+      w: (Math.random() < .5 ? -1 : 1) * R(.0032, .006),
+      x: 0, y: 0, dead: 0
+    };
+  });
   const newRock = (): Rock => ({ x: R(0, W), y: R(H * .16, H * .66), vx: R(-.5, .5), vy: R(-.5, .5), r: R(5, 9), a: R(0, TAU), w: R(-.02, .02), sprite: rockSprite() });
   const rocks = Array.from({ length: 8 }, newRock);
   const meteors: (Body & { tail: [number, number][]; life: number })[] = [];
@@ -274,7 +303,11 @@ export function openIntro() {
     if (rich) for (const o of [...planets.filter(p => p.dead <= 0), ...marks]) turned(cone, o.x, o.y, toSun(o) + Math.PI, o.r * 5, o.r * 3, 0);
     x.drawImage(rim, sun.x - sun.r * 1.7, sun.y - sun.r * 1.7, sun.r * 3.4, sun.r * 3.4);
     x.drawImage(core, sun.x - sun.r, sun.y - sun.r, sun.r * 2, sun.r * 2);
-    for (const p of planets) if (p.dead <= 0) turned(p.sprite, p.x, p.y, toSun(p), p.r * 4);
+    for (const p of planets) if (p.dead <= 0) {
+      turned(p.sprite, p.x, p.y, toSun(p), p.r * 4);
+      x.font = "600 9px Inter,system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "top"; x.fillStyle = "#dfe7ff";
+      x.fillText(p.name, p.x, p.y + p.r * 2 + 3);
+    }
     for (const rock of rocks) turned(rock.sprite, rock.x, rock.y, rock.a, rock.r * 2.4);
     for (const o of marks) {
       if (o.sprite) turned(o.sprite, o.x, o.y, o.spin, o.r * 3.84 * (1 + o.flash * .2));
