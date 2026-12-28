@@ -2,7 +2,7 @@
 // Loaded only when shown. Every gradient is painted once, so a frame is just drawImage calls.
 import { base, loadManifest, loadModel } from "./archive";
 import { h, icon, models, store } from "./ui";
-import { t, uiLang } from "./i18n";
+
 
 export const INTRO_SEEN = "oa-intro-seen";
 const MODE = "oa-intro-mode";
@@ -60,6 +60,24 @@ function globe(r: number, lit: string, dim: string, ring: boolean) {
   if (ring) { g.strokeStyle = lit + "aa"; g.lineWidth = 3; g.beginPath(); g.ellipse(m, m, r * 3.7, r, 1.2, -.35, Math.PI + .35); g.stroke(); }
   return c;
 }
+function earthGlobe(r: number) {
+  const [c, g] = sheet(r * 8), m = r * 4;
+  g.save();
+  g.beginPath(); g.arc(m, m, r * 2, 0, TAU); g.clip();
+  const ocean = g.createRadialGradient(m - r * .7, m - r * .8, 1, m, m, r * 2.4);
+  ocean.addColorStop(0, "#9cecff"); ocean.addColorStop(.35, "#168bd0"); ocean.addColorStop(.78, "#07518e"); ocean.addColorStop(1, "#06142d");
+  g.fillStyle = ocean; g.fillRect(0, 0, r * 8, r * 8);
+  g.fillStyle = "#62c66b"; g.strokeStyle = "#b3ef9a"; g.lineWidth = Math.max(1, r * .12);
+  g.beginPath();
+  g.moveTo(m-r*1.55,m-r*.85); g.lineTo(m-r*.95,m-r*1.45); g.lineTo(m-r*.25,m-r*1.25); g.lineTo(m-r*.05,m-r*.75); g.lineTo(m-r*.55,m-r*.35); g.lineTo(m-r*.35,m+.05*r); g.lineTo(m-r*.85,m-r*.05); g.closePath(); g.fill(); g.stroke();
+  g.beginPath();
+  g.moveTo(m+r*.2,m-r*.35); g.lineTo(m+r*.85,m-r*.55); g.lineTo(m+r*1.45,m-r*.2); g.lineTo(m+r*1.15,m+r*.45); g.lineTo(m+r*.65,m+r*.35); g.lineTo(m+r*.4,m+r*1.2); g.lineTo(m-r*.05,m+r*.75); g.lineTo(m+r*.05,m+r*.2); g.closePath(); g.fill(); g.stroke();
+  g.restore();
+  const shade = g.createRadialGradient(m-r*.65,m-r*.8,1,m,m,r*2.3);
+  shade.addColorStop(0,"rgba(255,255,255,.25)"); shade.addColorStop(.55,"rgba(0,0,0,0)"); shade.addColorStop(1,"rgba(0,0,12,.72)");
+  g.fillStyle=shade; g.beginPath(); g.arc(m,m,r*2,0,TAU); g.fill();
+  return c;
+}
 function rockSprite() {
   const [c, g] = sheet(48);
   const k = g.createLinearGradient(44, 24, 4, 24); k.addColorStop(0, "#d8c4ad"); k.addColorStop(1, "#2a2230");
@@ -85,10 +103,10 @@ function iconURL(svg: string, color: string) {
 export function openIntro() {
   if (document.querySelector(".intro")) return;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cv = h("canvas", { "aria-label": t("A galaxy of real conversations with AI") });
+  const cv = h("canvas", { "aria-label": "A galaxy of real conversations with AI" });
   const x = cv.getContext("2d")!;
   const chat = h("div", { class: "intro-chat", hidden: true });
-  let mode = store.get<string>(MODE, "float");
+  let mode = store.get<string>(MODE, "orbit") === "gravity" || store.get<string>(MODE, "orbit") === "gravity-orbit" ? "gravity" : "orbit";
 
   const close = () => {
     store.set(INTRO_SEEN, 1);
@@ -99,18 +117,17 @@ export function openIntro() {
     root.remove();
   };
   const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-  const toggle = (name: string, label: string) => h("button", { type: "button", "data-mode": name, onclick: () => { mode = mode === name ? "float" : name; store.set(MODE, mode); sync(); } }, t(label));
-  const gravity = toggle("gravity", "Gravity"), orbit = toggle("orbit", "Orbit");
-  const sync = () => { for (const b of [gravity, orbit]) b.setAttribute("aria-pressed", String(b.dataset.mode === mode)); };
+  const physics = h("button", { type: "button", class: "intro-physics", "aria-label": "Gravity", "aria-pressed": String(mode === "gravity"), onclick: () => { mode = mode === "gravity" ? "orbit" : "gravity"; store.set(MODE, mode); sync(); } }, "Gravity");
+  const sync = () => { physics.setAttribute("aria-pressed", String(mode === "gravity")); };
   sync();
-  const enter = h("button", { type: "button", class: "intro-enter", onclick: close }, t("Enter the archive"));
-  const root = h("div", { class: "intro", role: "dialog", "aria-modal": "true", "aria-label": "Codex log" }, cv,
-    h("header", {}, h("h2", { dir: "ltr" }, "Codex ", h("span", {}, "log")), h("p", {}, t("A galaxy of real conversations with AI"))),
+  const enter = h("button", { type: "button", class: "intro-enter", onclick: close }, "Enter the archive");
+  const root = h("div", { class: "intro", lang: "en", dir: "ltr", role: "dialog", "aria-modal": "true", "aria-label": "Codex log" }, cv,
+    h("header", {}, h("h2", { dir: "ltr" }, "Codex ", h("span", {}, "log")), h("p", {}, "Hello, we are humans.")),
     chat,
     h("footer", {},
-      h("div", { class: "intro-row" }, gravity, orbit, h("button", { type: "button", onclick: () => { for (let i = 0; i < 6; i++) setTimeout(() => meteor(), i * 140); } }, t("Meteor shower"))),
+      h("div", { class: "intro-row" }, physics),
       enter,
-      h("small", {}, t("Throw a model · tap space for a meteor"))));
+      h("small", {}, "Drag a model · tap anywhere to launch a meteor")));
   document.body.append(root);
   document.documentElement.classList.add("intro-open");
   document.documentElement.classList.remove("intro-pending");
@@ -139,16 +156,27 @@ export function openIntro() {
     return mark;
   });
   const KINDS = [["#ffb27a", "#8a3d22"], ["#7fd8ff", "#1d4f8c"], ["#c9a6ff", "#4b2a8a"], ["#9ff0c4", "#1f6b55"], ["#ffd98a", "#8a6320"]];
-  const planets = KINDS.map(([lit, dim], i) => { const r = Math.round(R(7, 13)); return { lit, dim, r, sprite: globe(r, lit, dim, i === 2 || i === 4), orbit: sun.r * 2.1 + i * Math.min(W, H) * .085, a: R(0, TAU), w: .0042 / (1 + i * .45), x: 0, y: 0, dead: 0 }; });
+  const PLANET_NAMES = ["Mercury", "Venus", "Earth", "Mars", "Saturn"];
+  const planets = KINDS.map(([lit, dim], i) => {
+    const r = Math.round(R(7, 13));
+    return {
+      name: PLANET_NAMES[i], lit, dim, r,
+      sprite: i === 2 ? earthGlobe(r) : globe(r, lit, dim, i === 4),
+      orbit: sun.r * 2.1 + i * Math.min(W, H) * .085,
+      a: R(0, TAU),
+      w: (Math.random() < .5 ? -1 : 1) * R(.0032, .006),
+      x: 0, y: 0, dead: 0
+    };
+  });
   const newRock = (): Rock => ({ x: R(0, W), y: R(H * .16, H * .66), vx: R(-.5, .5), vy: R(-.5, .5), r: R(5, 9), a: R(0, TAU), w: R(-.02, .02), sprite: rockSprite() });
   const rocks = Array.from({ length: 8 }, newRock);
   const meteors: (Body & { tail: [number, number][]; life: number })[] = [];
   const bits: { x: number; y: number; vx: number; vy: number; life: number; color: string; s: number }[] = [];
   const waves: { x: number; y: number; r: number; life: number; color: string }[] = [];
-  let held: Mark | undefined, last = { x: 0, y: 0 }, moved = 0, shake = 0, clock = 0, nextMeteor = 110;
+  let held: Mark | undefined, last = { x: 0, y: 0 }, moved = 0, shake = 0, clock = 0, nextMeteor = 60;
 
   function meteor(tx = R(0, W), ty = R(H * .2, H * .7)) {
-    if (!root.isConnected || meteors.length > 10) return;
+    if (!root.isConnected || meteors.length >= 5) return;
     const fx = Math.random() < .5 ? -30 : W + 30, fy = R(-20, H * .35), d = Math.hypot(tx - fx, ty - fy) || 1, v = R(9, 13);
     meteors.push({ x: fx, y: fy, r: 4, vx: (tx - fx) / d * v, vy: (ty - fy) / d * v, tail: [], life: 220 });
   }
@@ -160,22 +188,22 @@ export function openIntro() {
   /* ---------- A real question from the archive ---------- */
   let asked = 0;
   async function talk(mark: Mark) {
-    const mine = ++asked, ar = uiLang() === "ar";
-    const bubble = h("div", { class: "intro-me", dir: "auto" }, h("span", { class: "intro-dots" }, h("i"), h("i"), h("i")));
-    const link = h("a", { class: "intro-go", href: `${base}${ar ? "ar/" : ""}m/${mark.id}/` }, t("Read the conversation"));
+    const mine = ++asked;
+    const bubble = h("div", { class: "intro-me", lang: "en", dir: "ltr" }, h("span", { class: "intro-dots" }, h("i"), h("i"), h("i")));
+    const link = h("a", { class: "intro-go", href: `${base}m/${mark.id}/` }, "Read the conversation");
     link.onclick = () => store.set(INTRO_SEEN, 1);
     chat.replaceChildren(h("div", { class: "intro-who" }, h("img", { src: mark.src, alt: "" }), h("b", {}, mark.name),
-      h("button", { type: "button", "aria-label": t("Close"), onclick: () => { chat.hidden = true; } }, icon("x"))), bubble, link);
+      h("button", { type: "button", "aria-label": "Close", onclick: () => { chat.hidden = true; } }, icon("x"))), bubble, link);
     chat.hidden = false;
     try {
       await loadManifest();
-      const rows = (await loadModel(mark.id)).filter(d => ar || d.language !== "ar");
+      const rows = (await loadModel(mark.id)).filter(d => d.language === "en");
       if (mine !== asked) return;
       const pick = rows[Math.floor(Math.random() * Math.min(rows.length, 250))];
-      if (!pick) { bubble.remove(); return; }
+      if (!pick) { bubble.textContent = "Hello, we are humans."; return; }
       bubble.replaceChildren(pick.title);
-      link.href = pick.page ? `${base}c/${pick.id.replace(/[^\w-]/g, "-")}/` : `${base}${ar ? "ar/" : ""}m/${mark.id}/?id=${encodeURIComponent(pick.id)}`;
-    } catch { if (mine === asked) bubble.replaceChildren(t("Could not load")); }
+      link.href = pick.page ? `${base}c/${pick.id.replace(/[^\w-]/g, "-")}/` : `${base}m/${mark.id}/?id=${encodeURIComponent(pick.id)}`;
+    } catch { if (mine === asked) bubble.replaceChildren("Could not load"); }
   }
 
   /* ---------- Touch ---------- */
@@ -188,7 +216,8 @@ export function openIntro() {
   };
   cv.onpointerup = () => {
     if (held && moved < 9) { held.flash = 1; waves.push({ x: held.x, y: held.y, r: held.r, life: 1, color: held.color }); void talk(held); }
-    else if (!held) { chat.hidden = true; meteor(last.x, last.y); }
+    else if (!held) chat.hidden = true;
+    if (moved < 9) meteor(last.x, last.y);
     held = undefined;
     if (calm) wake(2500);
   };
@@ -207,7 +236,11 @@ export function openIntro() {
   }
   function step(k: number) {
     clock += k;
-    if (clock > nextMeteor) { nextMeteor = clock + 110; meteor(); }
+    if (clock >= nextMeteor) {
+      nextMeteor += 60; // One interval per second at 60 simulation frames per second.
+      const count = Math.random() < .5 ? 1 : 2;
+      for (let i = 0; i < count; i++) meteor();
+    }
     const top = H * .16, floor = H - 185;
     for (const p of planets) {
       if (p.dead > 0) { p.dead -= k; if (p.dead <= 0) burst(p.x, p.y, p.lit, 14, 2); }
@@ -270,7 +303,11 @@ export function openIntro() {
     if (rich) for (const o of [...planets.filter(p => p.dead <= 0), ...marks]) turned(cone, o.x, o.y, toSun(o) + Math.PI, o.r * 5, o.r * 3, 0);
     x.drawImage(rim, sun.x - sun.r * 1.7, sun.y - sun.r * 1.7, sun.r * 3.4, sun.r * 3.4);
     x.drawImage(core, sun.x - sun.r, sun.y - sun.r, sun.r * 2, sun.r * 2);
-    for (const p of planets) if (p.dead <= 0) turned(p.sprite, p.x, p.y, toSun(p), p.r * 4);
+    for (const p of planets) if (p.dead <= 0) {
+      turned(p.sprite, p.x, p.y, toSun(p), p.r * 4);
+      x.font = "600 9px Inter,system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "top"; x.fillStyle = "#dfe7ff";
+      x.fillText(p.name, p.x, p.y + p.r * 2 + 3);
+    }
     for (const rock of rocks) turned(rock.sprite, rock.x, rock.y, rock.a, rock.r * 2.4);
     for (const o of marks) {
       if (o.sprite) turned(o.sprite, o.x, o.y, o.spin, o.r * 3.84 * (1 + o.flash * .2));
