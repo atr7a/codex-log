@@ -11,7 +11,7 @@ const TINT: Record<string, string> = { chatgpt: "#19c59f", grok: "#dfe3ea", qwen
 const TAU = Math.PI * 2;
 const R = (a: number, b: number) => a + Math.random() * (b - a);
 
-interface Body { x: number; y: number; vx: number; vy: number; r: number }
+interface Body { x: number; y: number; vx: number; vy: number; r: number; orbitA?: number; orbitR?: number; orbitW?: number; orbitPhase?: number }
 interface Mark extends Body { id: string; name: string; color: string; src: string; spin: number; flash: number; sprite?: HTMLCanvasElement }
 interface Rock extends Body { a: number; w: number; sprite: HTMLCanvasElement }
 
@@ -26,7 +26,7 @@ function galaxy(size: number) {
   const [c, g] = sheet(size), m = size / 2;
   halo(g, m, m, m * .55, "rgba(150,110,255,.42)");
   g.globalCompositeOperation = "lighter";
-  for (let i = 0; i < 7000; i++) {
+  for (let i = 0; i < 2200; i++) {
     const d = Math.pow(Math.random(), .75), a = (i % 4) * TAU / 4 + d * 5.2 + R(-.45, .45) * (1.1 - d), r = d * m * .96;
     const hue = d < .25 ? 38 : Math.random() < .5 ? 215 : 275, x = m + Math.cos(a) * r, y = m + Math.sin(a) * r;
     g.fillStyle = `hsla(${hue},90%,${R(62, 88)}%,${R(.3, 1) * (1.1 - d)})`;
@@ -106,7 +106,7 @@ export function openIntro() {
   const cv = h("canvas", { "aria-label": "A galaxy of real conversations with AI" });
   const x = cv.getContext("2d")!;
   const chat = h("div", { class: "intro-chat", hidden: true });
-  let mode = store.get<string>(MODE, "orbit") === "gravity" || store.get<string>(MODE, "orbit") === "gravity-orbit" ? "gravity" : "orbit";
+  let mode = store.get<string>(MODE, "off") === "on" ? "on" : "off";
 
   const close = () => {
     store.set(INTRO_SEEN, 1);
@@ -117,8 +117,8 @@ export function openIntro() {
     root.remove();
   };
   const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-  const physics = h("button", { type: "button", class: "intro-physics", "aria-label": "Gravity", "aria-pressed": String(mode === "gravity"), onclick: () => { mode = mode === "gravity" ? "orbit" : "gravity"; store.set(MODE, mode); sync(); } }, "Gravity");
-  const sync = () => { physics.setAttribute("aria-pressed", String(mode === "gravity")); };
+  const physics = h("button", { type: "button", class: "intro-physics", "aria-label": "Orbit mode", "aria-pressed": String(mode === "on"), onclick: () => { mode = mode === "on" ? "off" : "on"; store.set(MODE, mode); sync(); } }, mode.toUpperCase());
+  const sync = () => { physics.textContent = mode.toUpperCase(); physics.setAttribute("aria-pressed", String(mode === "on")); };
   sync();
   const enter = h("button", { type: "button", class: "intro-enter", onclick: close }, "Enter the archive");
   const root = h("div", { class: "intro", lang: "en", dir: "ltr", role: "dialog", "aria-modal": "true", "aria-label": "Codex log" }, cv,
@@ -133,7 +133,7 @@ export function openIntro() {
   document.documentElement.classList.remove("intro-pending");
 
   /* ---------- Scene ---------- */
-  let W = 0, H = 0, sharp = Math.min(devicePixelRatio || 1, 1.75), rich = true, frame = 0;
+  let W = 0, H = 0, sharp = Math.min(devicePixelRatio || 1, 1.25), rich = false, frame = 0;
   let sun = { x: 0, y: 0, r: 20 }, back: HTMLCanvasElement;
   const rays = sunRays(), cone = shadowCone();
   const corona = disc(200, "rgba(255,190,90,.34)"), core = disc(64, "#fffbe8", "#ffae45"), rim = disc(64, "rgba(255,200,110,.9)", "rgba(255,120,40,0)");
@@ -151,7 +151,8 @@ export function openIntro() {
   const radius = Math.max(17, Math.min(26, Math.min(W, H) * .056));
   const marks: Mark[] = IDS.map((id, i) => {
     const m = models[id], a = i / IDS.length * TAU, color = TINT[id] ?? m.color;
-    const mark: Mark = { id, name: m.name, color, src: iconURL(m.logo, TINT[id] ?? "#ffffff"), r: radius, x: sun.x + Math.cos(a) * W * .34, y: sun.y + Math.sin(a) * H * .2, vx: -Math.sin(a) * .7, vy: Math.cos(a) * .7, spin: 0, flash: 0 };
+    const orbitR = Math.min(W, H) * R(.30, .43);
+    const mark: Mark = { id, name: m.name, color, src: iconURL(m.logo, TINT[id] ?? "#ffffff"), r: radius, x: sun.x + Math.cos(a) * orbitR, y: sun.y + Math.sin(a) * orbitR * .52, vx: 0, vy: 0, orbitA: a + R(-.2,.2), orbitR, orbitW: (Math.random() < .5 ? -1 : 1) * R(.00022,.00048), orbitPhase: R(0,TAU), spin: 0, flash: 0 };
     const img = new Image(); img.onload = () => { mark.sprite = markSprite(img, color.length === 7 ? color : "#8b7cff"); if (calm) draw(); }; img.src = mark.src;
     return mark;
   });
@@ -162,27 +163,27 @@ export function openIntro() {
     return {
       name: PLANET_NAMES[i], lit, dim, r,
       sprite: i === 2 ? earthGlobe(r) : globe(r, lit, dim, i === 4),
-      orbit: sun.r * 2.1 + i * Math.min(W, H) * .085,
+      orbit: Math.min(W,H) * (.31 + i * .055),
       a: R(0, TAU),
-      w: (Math.random() < .5 ? -1 : 1) * R(.0032, .006),
+      w: (Math.random() < .5 ? -1 : 1) * R(.00035, .00075),
       x: 0, y: 0, dead: 0
     };
   });
-  const newRock = (): Rock => ({ x: R(0, W), y: R(H * .16, H * .66), vx: R(-.5, .5), vy: R(-.5, .5), r: R(5, 9), a: R(0, TAU), w: R(-.02, .02), sprite: rockSprite() });
-  const rocks = Array.from({ length: 8 }, newRock);
+  const newRock = (): Rock => { const a = R(0,TAU), orbitR = Math.min(W,H) * R(.34,.46); return { x: sun.x + Math.cos(a)*orbitR, y: sun.y + Math.sin(a)*orbitR*.52, vx: 0, vy: 0, r: R(5,9), a, w: R(-.002,.002), orbitA:a, orbitR, orbitW:(Math.random()<.5?-1:1)*R(.00018,.0004), orbitPhase:R(0,TAU), sprite:rockSprite() }; };
+  const rocks = Array.from({ length: 4 }, newRock);
   const meteors: (Body & { tail: [number, number][]; life: number })[] = [];
   const bits: { x: number; y: number; vx: number; vy: number; life: number; color: string; s: number }[] = [];
   const waves: { x: number; y: number; r: number; life: number; color: string }[] = [];
   let held: Mark | undefined, last = { x: 0, y: 0 }, moved = 0, shake = 0, clock = 0, nextMeteor = 60;
 
   function meteor(tx = R(0, W), ty = R(H * .2, H * .7)) {
-    if (!root.isConnected || meteors.length >= 5) return;
+    if (!root.isConnected || meteors.length >= 2) return;
     const fx = Math.random() < .5 ? -30 : W + 30, fy = R(-20, H * .35), d = Math.hypot(tx - fx, ty - fy) || 1, v = R(9, 13);
     meteors.push({ x: fx, y: fy, r: 4, vx: (tx - fx) / d * v, vy: (ty - fy) / d * v, tail: [], life: 220 });
   }
   function burst(px: number, py: number, color: string, n = 26, power = 5) {
-    for (let i = 0; i < n && bits.length < 220; i++) { const a = R(0, TAU), v = R(.6, power); bits.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color, s: R(1.2, 3.6) }); }
-    waves.push({ x: px, y: py, r: 4, life: 1, color });
+    for (let i = 0; i < n && bits.length < 48; i++) { const a = R(0, TAU), v = R(.6, power); bits.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color, s: R(1.2, 3.6) }); }
+    if (waves.length < 3) waves.push({ x: px, y: py, r: 4, life: 1, color });
   }
 
   /* ---------- A real question from the archive ---------- */
@@ -237,34 +238,25 @@ export function openIntro() {
   function step(k: number) {
     clock += k;
     if (clock >= nextMeteor) {
-      nextMeteor += 60; // One interval per second at 60 simulation frames per second.
-      const count = Math.random() < .5 ? 1 : 2;
-      for (let i = 0; i < count; i++) meteor();
+      nextMeteor += 60; // One random meteor per second.
     }
     const top = H * .16, floor = H - 185;
-    for (const p of planets) {
-      if (p.dead > 0) { p.dead -= k; if (p.dead <= 0) burst(p.x, p.y, p.lit, 14, 2); }
-      p.a += p.w * k; p.x = sun.x + Math.cos(p.a) * p.orbit; p.y = sun.y + Math.sin(p.a) * p.orbit * .55;
+    for (let i = 0; i < planets.length; i++) {
+      const p = planets[i];
+      if (p.dead > 0) { p.dead -= k; if (p.dead <= 0) burst(p.x, p.y, p.lit, 5, 1.5); }
+      p.orbit = Math.min(W,H) * (mode === "on" ? .105 + i * .038 : .30 + i * .052);
+      p.a += p.w * k; p.x = sun.x + Math.cos(p.a) * p.orbit; p.y = sun.y + Math.sin(p.a) * p.orbit * .52;
     }
     for (const o of [...marks, ...rocks] as Body[]) {
       if (o === held) continue;
-      const dx = sun.x - o.x, dy = sun.y - o.y, d = Math.hypot(dx, dy) || 1;
-      if (mode === "orbit") { o.vx += (dx / d * .11 - dy / d * .05) * k; o.vy += (dy / d * .11 + dx / d * .05) * k; }
-      if (mode === "gravity") o.vy += .34 * k;
-      const drag = Math.pow(mode === "orbit" ? .985 : .995, k); o.vx *= drag; o.vy *= drag;
-      if (mode === "float" && Math.hypot(o.vx, o.vy) < .45) { o.vx += R(-.06, .06); o.vy += R(-.06, .06); }
-      if (d < sun.r + o.r) { const push = (sun.r + o.r - d) * .12; o.vx -= dx / d * push; o.vy -= dy / d * push; }
-      o.x += o.vx * k; o.y += o.vy * k;
-      if (o.x < o.r) { o.x = o.r; o.vx = Math.abs(o.vx) * .82; }
-      if (o.x > W - o.r) { o.x = W - o.r; o.vx = -Math.abs(o.vx) * .82; }
-      if (o.y < top) { o.y = top; o.vy = Math.abs(o.vy) * .82; }
-      if (o.y > floor) { o.y = floor; o.vy = -Math.abs(o.vy) * (mode === "gravity" ? .68 : .82); o.vx *= .985; }
-    }
-    for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) bounce(marks[i], marks[j], 1, 1);
-    for (const rock of rocks) { rock.a += rock.w * k; for (const o of marks) bounce(o, rock, 4, 1); }
-    for (const p of planets) if (p.dead <= 0) for (const o of marks) {
-      const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy) || 1, over = o.r + p.r - d;
-      if (over > 0 && o !== held) { o.x += dx / d * over; o.y += dy / d * over; o.vx += dx / d * .8; o.vy += dy / d * .8; }
+      const unit = (o.orbitPhase! / TAU);
+      const target = Math.min(W,H) * (mode === "on" ? .14 + unit * .15 : .30 + unit * .14);
+      o.orbitR! += (target - o.orbitR!) * Math.min(1,.012*k);
+      o.orbitA! += o.orbitW! * k;
+      const wobble = Math.sin(clock*.001 + o.orbitPhase!) * (mode === "off" ? 5 : 2);
+      const radiusNow = o.orbitR! + wobble;
+      o.x = sun.x + Math.cos(o.orbitA!) * radiusNow;
+      o.y = sun.y + Math.sin(o.orbitA!) * radiusNow * .52;
     }
     for (let i = meteors.length - 1; i >= 0; i--) {
       const m = meteors[i];
@@ -308,7 +300,7 @@ export function openIntro() {
       x.font = "600 9px Inter,system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "top"; x.fillStyle = "#dfe7ff";
       x.fillText(p.name, p.x, p.y + p.r * 2 + 3);
     }
-    for (const rock of rocks) turned(rock.sprite, rock.x, rock.y, rock.a, rock.r * 2.4);
+    for (const rock of rocks) turned(rock.sprite, rock.x, rock.y, rock.orbitA ?? 0, rock.r * 2.4);
     for (const o of marks) {
       if (o.sprite) turned(o.sprite, o.x, o.y, o.spin, o.r * 3.84 * (1 + o.flash * .2));
       const a = toSun(o);
@@ -333,15 +325,12 @@ export function openIntro() {
   }
 
   /* ---------- Loop: motion follows real time, and effects are dropped on slow phones ---------- */
-  let before = 0, slow = 0, count = 0, until = 0;
+  let before = 0, until = 0, lastPaint = 0;
   function loop(now: number) {
-    const ms = before ? Math.min(50, now - before) : 16.7;
-    before = now;
+    if (now - lastPaint < 33) { frame = requestAnimationFrame(loop); return; }
+    const ms = before ? Math.min(66, now - before) : 33;
+    before = now; lastPaint = now;
     step(ms / 16.67); draw();
-    if (rich && count++ > 30) {
-      slow += ((ms > 24 ? 1 : 0) - slow) * .03;
-      if (slow > .35) { rich = false; sharp = 1; size(); }
-    }
     frame = !calm || held || now < until ? requestAnimationFrame(loop) : 0;
   }
   // With reduced motion the scene stays still until the visitor touches it.
