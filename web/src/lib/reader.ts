@@ -264,10 +264,13 @@ export async function mountReader(host: HTMLElement, entry: ArchiveConversation,
         options.onStep && button("prev", t("Previous"), () => options.onStep!(-1), "icon-btn nav-step"),
         options.onStep && button("next", t("Next"), () => options.onStep!(1), "icon-btn nav-step"),
         translateButton, appButton, favorite,
-        button("share", t("Share"), () => void (navigator.share ? navigator.share({ title: c.title, url: shareUrl }).catch(() => {}) : copyText(shareUrl))),
-        button("panel", `${t("Questions")} · ${t("Files")}`, () => side.classList.toggle("open"), "icon-btn side-toggle"),
+        button("home", t("Home"), () => { location.href = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}${location.pathname.includes("/ar/") ? "ar/" : ""}`; }),
         button("download", t("Export"), () => { menu.hidden = !menu.hidden; })),
       menu, progress),
     h("div", { class: "reader-body" }, scroller, side));
+  const sideItem = item("panel", `${t("Questions")} · ${t("Files")}`, () => side.classList.toggle("open"));
+  sideItem.className = "side-toggle";
+  menu.append(sideItem);
+  scroller.onclick = () => side.classList.remove("open");
   grow(PAGE);
 }
