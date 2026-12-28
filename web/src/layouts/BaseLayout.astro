@@ -49,7 +49,7 @@ const bare = path.replace(/^\/(ar|en)\//, "/");
     <link rel="apple-touch-icon" href={base + "icon-192.png"} />
     <link rel="manifest" href={base + "app.webmanifest"} />
     <script type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "Codex log", alternateName: ["CodexLog", "codexlog", "codexlog.cv"], url: origin + "/", publisher: { "@type": "Organization", name: "Codex log", url: origin + "/", logo: origin + "/icon-512.png", sameAs: ["https://github.com/atr7a/codex-log"] }, potentialAction: { "@type": "SearchAction", target: origin + "/search/?q={query}", "query-input": "required name=query" } })} />
-    <script is:inline define:vars={{ locale, prefixed: prefix !== "" }}>
+    <script is:inline define:vars={{ locale, prefixed: prefix !== "", home: bare === "/" }}>
       try {
         const root = document.documentElement;
         const theme = localStorage.getItem("oa-theme"), size = localStorage.getItem("oa-size"), saved = JSON.parse(localStorage.getItem("oa-lang") || "null");
@@ -58,6 +58,8 @@ const bare = path.replace(/^\/(ar|en)\//, "/");
         if (size) root.style.setProperty("--read", size + "px");
         const lang = saved || locale;
         root.lang = lang; root.dir = lang === "ar" ? "rtl" : "ltr";
+        // First visit to the home page: cover it until the welcome screen is ready (or give up after 4s).
+        if (home && !localStorage.getItem("oa-intro-seen")) { root.classList.add("intro-pending"); setTimeout(() => root.classList.remove("intro-pending"), 4000); }
       } catch {}
     </script>
   </head>

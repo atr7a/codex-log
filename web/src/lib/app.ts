@@ -102,7 +102,9 @@ async function home(root: HTMLElement, manifest: ArchiveManifest, open: Open) {
     const rows = await loadModel(ids[Math.floor(Math.random() * ids.length)]);
     if (rows.length) open(rows[Math.floor(Math.random() * rows.length)], rows);
   }, "btn pill");
-  const hero = h("section", { class: "hero" },
+  const showIntro = () => void import("./intro").then(m => m.openIntro()).catch(() => document.documentElement.classList.remove("intro-pending"));
+  const backButton = h("button", { type: "button", class: "btn small back-intro", onclick: showIntro }, icon(uiLang() === "ar" ? "prev" : "next"), h("span", {}, t("Back")));
+  const hero = h("section", { class: "hero" }, backButton,
     h("img", { class: "hero-mark", src: `${base}favicon.svg`, alt: "Codex log", width: "88", height: "88" }),
     h("h1", {}, t("Real conversations with every AI")),
     h("p", {}, t("Read the prompts, follow the fixes, take the files.")),
@@ -133,6 +135,7 @@ async function home(root: HTMLElement, manifest: ArchiveManifest, open: Open) {
   if (manifest.corpus_version) root.append(h("p", { class: "corpus" }, `${t("Archive version")} `,
     h("a", { href: `${base}archive/fingerprints.txt`, title: `SHA-256 ${manifest.corpus_version}` }, h("bdi", {}, manifest.corpus_version.slice(0, 12)))));
 
+  if (!store.get("oa-intro-seen", 0)) showIntro();
   const recent = store.get<string[]>(RECENT, []).slice(0, 3);
   if (recent.length) {
     const found = (await Promise.all(recent.map(findEntry))).filter(Boolean) as ArchiveConversation[];
@@ -144,7 +147,9 @@ async function browse(root: HTMLElement, open: Open, projects: boolean) {
   root.replaceChildren(loading());
   const docs = await loadAll();
   const hay = new Map(docs.map(d => [d, normalize(`${d.title} ${d.summary} ${d.model_label} ${d.tags.join(" ")}`)]));
-  const params = new URLSearchParams(location.search);
+  const asked = new URLSearchParams(location.search);
+  const memory = `oa-filters-${projects ? "projects" : "search"}`;
+  const params = asked.size ? asked : new URLSearchParams(store.get<string>(memory, ""));
   const input = h("input", { type: "search", dir: "auto", value: params.get("q") || "", placeholder: t("Search a problem, technology or file…"), "aria-label": t("Search") });
   const state: Record<string, string> = { model: params.get("model") || "", category: params.get("category") || "", language: params.get("lang") || "", sort: params.get("sort") || "quality" };
   const select = (key: string, options: [string, string][]) => {
@@ -164,6 +169,7 @@ async function browse(root: HTMLElement, open: Open, projects: boolean) {
     let rows = docs.filter(d => (!projects || d.has_artifacts) && (!state.model || d.model === state.model) && (!state.category || d.tags.includes(state.category))
       && (!state.language || d.language === state.language) && terms.every(term => hay.get(d)!.includes(term)));
     if (state.sort !== "quality") rows = [...rows].sort((a, b) => (a.message_count - b.message_count) * (state.sort === "long" ? -1 : 1));
+    store.set(memory, new URLSearchParams(Object.entries({ q: input.value.trim(), model: state.model, category: state.category, lang: state.language, sort: state.sort }).filter(([, v]) => v && v !== "quality")).toString());
     count.textContent = `${nf(rows.length)} ${t("conversations")}`;
     results.replaceChildren(rows.length ? grid(rows, open) : empty(t("No results.")));
   }
