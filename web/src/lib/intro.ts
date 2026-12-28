@@ -99,12 +99,12 @@ export function openIntro() {
     root.remove();
   };
   const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-  const physics = h("button", { type: "button", class: "intro-physics", "aria-pressed": String(mode !== "float"), onclick: () => { mode = mode === "float" ? "gravity-orbit" : "float"; store.set(MODE, mode); sync(); } }, "Gravity · Orbit: OFF");
-  const sync = () => { physics.setAttribute("aria-pressed", String(mode !== "float")); physics.textContent = mode === "float" ? "Gravity · Orbit: OFF" : "Gravity · Orbit: ON"; };
+  const physics = h("button", { type: "button", class: "intro-physics", "aria-pressed": String(mode !== "float"), onclick: () => { mode = mode === "float" ? "gravity-orbit" : "float"; store.set(MODE, mode); sync(); } }, "Gravity + Orbit · OFF");
+  const sync = () => { physics.setAttribute("aria-pressed", String(mode !== "float")); physics.textContent = mode === "float" ? "Gravity · Orbit: OFF" : "Gravity + Orbit · ON"; };
   sync();
   const enter = h("button", { type: "button", class: "intro-enter", onclick: close }, "Enter the archive");
   const root = h("div", { class: "intro", role: "dialog", "aria-modal": "true", "aria-label": "Codex log" }, cv,
-    h("header", {}, h("h2", { dir: "ltr" }, "Codex ", h("span", {}, "log")), h("p", {}, t("A galaxy of real conversations with AI"))),
+    h("header", {}, h("h2", { dir: "ltr" }, "Codex ", h("span", {}, "log")), h("p", {}, "A galaxy of real conversations with AI")),
     chat,
     h("footer", {},
       h("div", { class: "intro-row" }, physics),
